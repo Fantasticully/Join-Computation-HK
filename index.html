@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HK1980 Join Computation — Hong Kong Land Surveying</title>
+  <meta name="description" content="Hong Kong HK1980 Grid Join Computation tool for land surveying. Live CSDI & SMO API integration with offline fallback, formatted table view, official .txt printouts, and interactive map." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header no-print">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"></circle>
+            <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
+            <line x1="12" y1="2" x2="12" y2="5"></line>
+            <line x1="12" y1="19" x2="12" y2="22"></line>
+            <line x1="2" y1="12" x2="5" y2="12"></line>
+            <line x1="19" y1="12" x2="22" y2="12"></line>
+          </svg>
+        </div>
+        <div>
+          <h1>HK1980 Join Computation</h1>
+          <p class="subtitle">Hong Kong Land Surveying · SMO Geodetic &amp; Custom Station Join Calculator</p>
+        </div>
+      </div>
+      <div class="header-badges">
+        <span class="pill pill-datum" title="Hong Kong 1980 Grid System (EPSG:2326)">HK1980 Grid</span>
+        <span class="pill pill-api syncing" id="dbStatusBadge" title="Connects to HKSAR CSDI &amp; SMO Geodetic APIs automatically when online">⟳ Syncing HK CSDI Live API…</span>
+        <button type="button" class="btn-api-refresh" id="btnSyncApi" title="Refresh stations from live HKSAR CSDI API now">↻ Sync API</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container page-stack">
+    <!-- ===================================================================
+         ROW 1 (FULL WIDTH): STEP 1 — OUTPUT TEMPLATE & JOB METADATA
+         =================================================================== -->
+    <section class="card setup-card no-print" aria-label="Template and Header Metadata">
+      <div class="card-header">
+        <div>
+          <span class="step-tag">Step 1</span>
+          <h2>Select Output Template &amp; Job Metadata</h2>
+        </div>
+        <div class="preset-actions">
+          <button type="button" class="btn btn-ghost btn-sm" id="btnLoadSample1" title="Load sample stations for ESCS HD Land Surveying Unit Format">Load Sample Stations 1</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btnLoadSample2" title="Load sample stations for SMO Lands Department Format">Load Sample Stations 2</button>
+          <button type="button" class="btn btn-outline btn-sm" id="btnClearMeta" title="Clear all metadata fields">Clear Metadata</button>
+        </div>
+      </div>
+
+      <div class="setup-split">
+        <!-- Left Sub-Panel: Choose Official Printout Format -->
+        <div class="step1-pane">
+          <div class="pane-heading">Choose Official Printout Format</div>
+          <div class="template-grid" role="radiogroup" aria-label="Official Result Template">
+            <label class="template-card active" id="tplCard1">
+              <input type="radio" name="templateType" value="survey_section" checked />
+              <div class="tpl-top">
+                <span class="tpl-badge">Template 1</span>
+                <span class="tpl-check" aria-hidden="true">✓</span>
+              </div>
+              <div class="tpl-title">SURVEY SECTION — JOINS FOR ORIENTATION</div>
+              <div class="tpl-desc">ESCS HD Land Surveying Unit Format</div>
+              <div class="tpl-cols">STATION · NORTHING · EASTING · H.DIST. · BRG. · REMARKS</div>
+            </label>
+
+            <label class="template-card" id="tplCard2">
+              <input type="radio" name="templateType" value="basic_v34" />
+              <div class="tpl-top">
+                <span class="tpl-badge">Template 2</span>
+                <span class="tpl-check" aria-hidden="true">✓</span>
+              </div>
+              <div class="tpl-title">BASIC SURVEY COMPUTATIONS Version 3.4</div>
+              <div class="tpl-desc">SMO Lands Department Format</div>
+              <div class="tpl-cols">STATION/POINT · BEARING · DISTANCE · NORTHING · EASTING</div>
+            </label>
+          </div>
+        </div>
+
+        <!-- Right Sub-Panel: Header Metadata (Completely blank, no examples) -->
+        <div class="step1-pane">
+          <!-- Template 1 Metadata Form -->
+          <div class="meta-pane-body" id="metaSurveySection">
+            <div class="pane-heading">Header Metadata — Survey Section</div>
+            <div class="meta-grid-4">
+              <div class="field">
+                <label for="t1CompFolder">Comp Folder</label>
+                <input type="text" id="t1CompFolder" value="" autocomplete="off" />
+              </div>
+              <div class="field">
+                <label for="t1JobNo">Job No.</label>
+                <input type="text" id="t1JobNo" value="" autocomplete="off" />
+              </div>
+              <div class="field">
+                <label for="t1SurveyedBy">Surveyed By</label>
+                <input type="text" id="t1SurveyedBy" value="" autocomplete="off" />
+              </div>
+              <div class="field">
+                <label for="t1CheckedBy">Checked By</label>
+                <input type="text" id="t1CheckedBy" value="" autocomplete="off" />
+              </div>
+              <div class="field">
+                <label for="t1Date">Date</label>
+                <div class="input-with-btn">
+                  <input type="text" id="t1Date" value="" autocomplete="off" />
+                  <button type="button" class="btn btn-mini" id="btnT1Today" title="Fill today's date">Today</button>
+                </div>
+              </div>
+              <div class="field">
+                <label for="t1CheckDate">Checked Date</label>
+                <input type="text" id="t1CheckDate" value="" autocomplete="off" />
+              </div>
+              <div class="field">
+                <label for="t1Timestamp">Run Timestamp</label>
+                <div class="input-with-btn">
+                  <input type="text" id="t1Timestamp" value="" autocomplete="off" />
+                  <button type="button" class="btn btn-mini" id="btnT1Now" title="Fill current date &amp; time">Now</button>
+                </div>
+              </div>
+              <div class="field">
+                <label for="t1Page">Page</label>
+                <input type="text" id="t1Page" value="" autocomplete="off" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Template 2 Metadata Form -->
+          <div class="meta-pane-body hidden" id="metaBasicV34">
+            <div class="pane-heading">Header Metadata — Basic Survey Computations</div>
+            <div class="meta-grid-3">
+              <div class="field">
+                <label for="t2Unit">Organization / Office</label>
+                <input type="text" id="t2Unit" value="" autocomplete="off" />
+              </div>
+              <div class="field">
+                <label for="t2JobDir">Job Directory</label>
+                <input type="text" id="t2JobDir" value="" autocomplete="off" />
+              </div>
+              <div class="field">
+                <label for="t2RunDate">Date of Run</label>
+                <div class="input-with-btn">
+                  <input type="text" id="t2RunDate" value="" autocomplete="off" />
+                  <button type="button" class="btn btn-mini" id="btnT2Today" title="Fill today's date">Today</button>
+                </div>
+              </div>
+              <div class="field">
+                <label for="t2Version">Version</label>
+                <input type="text" id="t2Version" value="" autocomplete="off" />
+              </div>
+              <div class="field">
+                <label for="t2Page">Page</label>
+                <input type="text" id="t2Page" value="" autocomplete="off" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         ROW 2 (SIDE-BY-SIDE): STEP 2 STATION INPUTS  <->  STEP 3 RESULTS
+         =================================================================== -->
+    <div class="workspace-grid">
+      <!-- LEFT COLUMN: Step 2 — Station Inputs -->
+      <section class="card input-card no-print" aria-label="Station Inputs">
+        <div class="card-header">
+          <div>
+            <span class="step-tag">Step 2</span>
+            <h2>Input Stations for Join Computation</h2>
+          </div>
+          <div class="preset-actions">
+            <button type="button" class="btn btn-danger-ghost btn-sm" id="btnClearAll" title="Reset all station groups">Reset Stations</button>
+          </div>
+        </div>
+
+        <p class="helper-note">
+          Enter one <strong>Standpoint (<code>@</code>)</strong> and one or more <strong>Target Stations (<code>-</code>)</strong> per group.
+          Use <strong>HK Geodetic</strong> to search official SMO stations (live-synced via CSDI API when online, with offline fallback) or <strong>Self-Defined</strong> for custom names &amp; coordinates.
+        </p>
+
+        <div id="groupsContainer" class="groups-container"></div>
+
+        <div class="group-footer-actions">
+          <button type="button" class="btn btn-secondary" id="btnAddGroup">+ Add Standpoint Group (<code>@</code>)</button>
+          <button type="button" class="btn btn-primary" id="btnComputeNow">Compute &amp; View on Map</button>
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN: Step 3 — Formatted Table & Official .txt Results -->
+      <section class="card output-card" id="resultsSection" aria-label="Computation Results">
+        <div class="output-header no-print">
+          <div class="output-title-row">
+            <div>
+              <span class="step-tag">Step 3</span>
+              <h2>Computation Results</h2>
+            </div>
+            <div class="export-actions">
+              <button type="button" class="btn btn-outline btn-sm" id="btnCopyTxt" title="Copy official .txt printout to clipboard">
+                Copy <code>.txt</code>
+              </button>
+              <button type="button" class="btn btn-primary btn-sm" id="btnDownloadTxt" title="Download official .txt file">
+                Download <code>.txt</code>
+              </button>
+              <button type="button" class="btn btn-outline btn-sm" id="btnDownloadCsv" title="Export joins as CSV spreadsheet">
+                CSV
+              </button>
+              <button type="button" class="btn btn-outline btn-sm" id="btnPrint" title="Print computation sheet or save as PDF">
+                Print
+              </button>
+            </div>
+          </div>
+
+          <div class="output-subbar">
+            <div class="view-tabs" role="tablist" aria-label="Result Format Tabs">
+              <button type="button" role="tab" aria-selected="true" class="tab-btn active" data-tab="table" id="tabBtnTable">
+                Formatted Table View
+              </button>
+              <button type="button" role="tab" aria-selected="false" class="tab-btn" data-tab="txt" id="tabBtnTxt">
+                Official <code>.txt</code> Format
+              </button>
+            </div>
+
+            <label class="toggle-check">
+              <input type="checkbox" id="chkShowExtraDetails" checked />
+              <span>Show DMS (<code>° ′ ″</code>) &amp; ΔN/ΔE</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="summary-strip no-print">
+          <span id="summaryStats">0 standpoint groups · 0 computed join lines</span>
+          <span class="summary-unit">HK1980 Grid (m) · HP Bearing <code>DDD.MMSS</code></span>
+        </div>
+
+        <!-- TAB 1: Formatted Table View -->
+        <div class="tab-pane active" id="paneTable" role="tabpanel" aria-labelledby="tabBtnTable">
+          <div class="report-sheet" id="formattedReportSheet">
+            <div id="tableHeaderPreview" class="report-meta-box"></div>
+            <div class="table-scroll">
+              <table class="survey-table" id="resultTable">
+                <thead id="resultTableHead"></thead>
+                <tbody id="resultTableBody"></tbody>
+              </table>
+            </div>
+            <div class="bearing-legend">
+              <span><strong>Bearing Notation:</strong> <code>DDD.MMSS</code> (e.g. <code>188.0319</code> = <code>188° 03′ 19″</code>)</span>
+              <span><strong>Distance:</strong> Horizontal Metres (<code>m</code>)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: Official .txt Format -->
+        <div class="tab-pane hidden" id="paneTxt" role="tabpanel" aria-labelledby="tabBtnTxt">
+          <div class="txt-controls no-print">
+            <span class="txt-filename" id="txtFilenamePreview">HK1980_JOIN.txt</span>
+            <div class="txt-theme-switch">
+              <button type="button" class="btn btn-mini active" id="btnPaperTheme">Bond Paper</button>
+              <button type="button" class="btn btn-mini" id="btnTerminalTheme">Dark Terminal</button>
+            </div>
+          </div>
+          <div class="txt-preview-wrap paper-theme" id="txtPreviewWrap">
+            <pre id="txtOutputPre" aria-label="Official plain text join computation printout"></pre>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ===================================================================
+         ROW 3 (FULL WIDTH AT BOTTOM): STEP 4 — INTERACTIVE SURVEY MAP
+         =================================================================== -->
+    <section class="card map-section-card no-print" id="mapSection" aria-label="Interactive Join Visualization Map">
+      <div class="map-header">
+        <div>
+          <span class="step-tag">Step 4</span>
+          <h2>Interactive Join Map — Lines, Coordinates, Bearings &amp; Distances</h2>
+        </div>
+
+        <div class="map-controls-bar">
+          <div class="basemap-group" role="group" aria-label="Basemap Layer">
+            <button type="button" class="btn btn-mini active" data-basemap="hk_topo">HK LandsD Topo</button>
+            <button type="button" class="btn btn-mini" data-basemap="hk_imagery">HK Aerial Imagery</button>
+            <button type="button" class="btn btn-mini" data-basemap="osm">OpenStreetMap</button>
+            <button type="button" class="btn btn-mini" data-basemap="grid">HK1980 Grid (Offline)</button>
+          </div>
+
+          <div class="map-toggles">
+            <label class="toggle-check">
+              <input type="checkbox" id="chkMapLineLabels" checked />
+              <span>Bearings &amp; Distances</span>
+            </label>
+            <label class="toggle-check">
+              <input type="checkbox" id="chkMapCoords" checked />
+              <span>Coordinates (N, E)</span>
+            </label>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnMapFit">Fit All Joins</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="map-viewport" id="mapViewport">
+        <div class="map-tiles-layer" id="mapTilesLayer"></div>
+        <svg class="map-vector-layer" id="mapVectorSvg" xmlns="http://www.w3.org/2000/svg"></svg>
+
+        <div class="map-zoom-controls">
+          <div class="map-north-badge" title="Grid North">
+            <span>N</span>
+            <svg viewBox="0 0 16 16" width="12" height="12"><polygon points="8,1 3,14 8,11 13,14" fill="currentColor"/></svg>
+          </div>
+          <button type="button" class="map-zoom-btn" id="btnZoomIn" title="Zoom in" aria-label="Zoom in">+</button>
+          <button type="button" class="map-zoom-btn" id="btnZoomOut" title="Zoom out" aria-label="Zoom out">−</button>
+        </div>
+
+        <div class="map-inspector hidden" id="mapInspector"></div>
+
+        <div class="map-empty-notice hidden" id="mapEmptyNotice">
+          <div class="map-empty-box">
+            <strong>No Valid Coordinates Plotted Yet</strong>
+            <p>Select HK Geodetic stations or enter Self-Defined HK1980 Northing &amp; Easting coordinates in Step 2 above to visualize join vectors, bearings, and distances on the map.</p>
+          </div>
+        </div>
+
+        <div class="map-bottom-bar">
+          <div class="map-scale" id="mapScaleBar">
+            <div class="scale-line" id="mapScaleLine"></div>
+            <span id="mapScaleText">100 m</span>
+          </div>
+          <div class="map-cursor-readout" id="mapCursorReadout">Drag to pan · Scroll or pinch to zoom</div>
+          <div class="map-attrib" id="mapAttribution">Map from Lands Department</div>
+        </div>
+      </div>
+
+      <div class="map-legend-bar" id="mapJoinLegend"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer no-print">
+    <div class="container footer-inner">
+      <div>
+        <strong>HK1980 Join Computation</strong> · Live HKSAR CSDI &amp; SMO Geodetic API Integration + Offline Fallback
+      </div>
+      <div class="footer-note">
+        Live station data, coordinate transformations &amp; basemaps accessed from Common Spatial Data Infrastructure (<a href="https://portal.csdi.gov.hk/" target="_blank" rel="noopener">CSDI Portal</a>) and Survey and Mapping Office (SMO), Lands Department (<a href="https://www.geodetic.gov.hk/en/gi/geod-data.htm" target="_blank" rel="noopener">geodetic.gov.hk</a>).
+      </div>
+    </div>
+  </footer>
+
+  <!-- Toast notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="stations.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

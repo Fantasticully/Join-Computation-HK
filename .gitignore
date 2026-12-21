@@ -1,0 +1,52 @@
+# macOS
+**/.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Linux
+*~
+.directory
+
+# IDEs & Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+*.swn
+*.sublime-project
+*.sublime-workspace
+.fleet/
+
+# AI / Agent Local Configs
+.cursor/
+.claude/
+.gemini/
+
+# Logs, Temp & Backup Files
+*.log
+*.tmp
+*.temp
+*.bak
+tmp/
+temp/
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Optional Local Tooling / Dependencies
+node_modules/
+dist/
+coverage/
