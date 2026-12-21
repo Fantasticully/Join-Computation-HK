@@ -44,7 +44,7 @@ Designed to work **offline out-of-the-box** on desktop PCs, laptops, tablets, an
 ├── app.js            # Join computation engine, autocomplete & template formatters
 ├── stations.js       # Embedded HK1980 SMO Geodetic Control Station database (6,329 stations)
 ├── standalone.html   # All-in-one single HTML file (CSS + JS + 6,329 stations bundled inline)
-├── LICENSE           # BSD 3-Clause License
+├── LICENSE           # GNU General Public License v3.0 (GPL-3.0)
 └── README.md         # Documentation
 ```
 
@@ -96,4 +96,6 @@ Geodetic control station coordinates are compiled from open data published by th
 
 ## License
 
-This project's source code is licensed under the **BSD 3-Clause License** — see the [LICENSE](LICENSE) file for details. Embedded and live-synced geodetic station data remain subject to the open data terms of the Survey and Mapping Office (SMO), Lands Department, HKSAR and the Common Spatial Data Infrastructure (CSDI) Portal.
+Copyright (C) 2026 Fantasticully.
+
+This project's source code is licensed under the **GNU General Public License v3.0 (GPL-3.0)** — see the [LICENSE](LICENSE) file for details. Embedded and live-synced geodetic station data remain subject to the open data terms of the Survey and Mapping Office (SMO), Lands Department, HKSAR and the Common Spatial Data Infrastructure (CSDI) Portal.
