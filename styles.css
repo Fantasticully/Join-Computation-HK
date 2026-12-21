@@ -414,10 +414,10 @@ code {
   align-content: space-between;
 }
 
-.meta-grid-3 {
+.meta-grid-2 {
   flex: 1;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.7rem 0.75rem;
   align-content: space-between;
 }
@@ -430,14 +430,14 @@ code {
 
 @media (max-width: 760px) {
   .meta-grid-4,
-  .meta-grid-3 {
+  .meta-grid-2 {
     grid-template-columns: 1fr 1fr;
   }
 }
 
 @media (max-width: 520px) {
   .meta-grid-4,
-  .meta-grid-3 {
+  .meta-grid-2 {
     grid-template-columns: 1fr;
   }
 }

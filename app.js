@@ -78,7 +78,6 @@
       unit: "",
       jobDir: "",
       runDate: "",
-      version: "",
       page: ""
     };
   }
@@ -643,19 +642,22 @@
       });
     });
 
+    lines.push("");
+    lines.push("");
+    lines.push(" ".repeat(29) + "* * *    End    * * *");
+
     return lines.join("\n") + "\n";
   }
 
   function generateTemplate2Txt(computedGroups, meta) {
     const lines = [];
-    const ver = (meta.version || "").trim() || "3.4";
+    const titleStr = "BASIC SURVEY COMPUTATION";
     const pageRaw = (meta.page || "").trim();
     const pageDisplay = pageRaw ? "Page " + pageRaw : "Page ___ / ___";
+    const titleGap = Math.max(2, 78 - titleStr.length - pageDisplay.length);
 
     lines.push("=".repeat(78));
-    lines.push(
-      ("BASIC SURVEY COMPUTATIONS     Version  " + ver.padEnd(16, " ") + pageDisplay).trimEnd()
-    );
+    lines.push((titleStr + " ".repeat(titleGap) + pageDisplay).trimEnd());
     lines.push("=".repeat(78));
 
     const unitStr = (meta.unit || "").trim();
@@ -783,7 +785,7 @@
     tplCard1: document.getElementById("tplCard1"),
     tplCard2: document.getElementById("tplCard2"),
     metaSurveySection: document.getElementById("metaSurveySection"),
-    metaBasicV34: document.getElementById("metaBasicV34"),
+    metaBasicSurvey: document.getElementById("metaBasicSurvey"),
     groupsContainer: document.getElementById("groupsContainer"),
     btnAddGroup: document.getElementById("btnAddGroup"),
     btnComputeNow: document.getElementById("btnComputeNow"),
@@ -823,7 +825,6 @@
     t2Unit: document.getElementById("t2Unit"),
     t2JobDir: document.getElementById("t2JobDir"),
     t2RunDate: document.getElementById("t2RunDate"),
-    t2Version: document.getElementById("t2Version"),
     t2Page: document.getElementById("t2Page"),
     btnT2Today: document.getElementById("btnT2Today"),
 
@@ -875,8 +876,10 @@
       if (!raw) return null;
       const parsed = JSON.parse(raw);
       if (parsed && Array.isArray(parsed.groups) && parsed.groups.length > 0) {
+        const savedTpl =
+          parsed.template === "basic_v34" ? "basic_survey" : parsed.template || "survey_section";
         return {
-          template: parsed.template || "survey_section",
+          template: savedTpl,
           meta1: makeBlankMeta1(),
           meta2: makeBlankMeta2(),
           groups: parsed.groups
@@ -938,7 +941,7 @@
     els.tplCard1.classList.toggle("active", isT1);
     els.tplCard2.classList.toggle("active", !isT1);
     els.metaSurveySection.classList.toggle("hidden", !isT1);
-    els.metaBasicV34.classList.toggle("hidden", isT1);
+    els.metaBasicSurvey.classList.toggle("hidden", isT1);
 
     els.t1CompFolder.value = state.meta1.compFolder || "";
     els.t1JobNo.value = state.meta1.jobNo || "";
@@ -952,7 +955,6 @@
     els.t2Unit.value = state.meta2.unit || "";
     els.t2JobDir.value = state.meta2.jobDir || "";
     els.t2RunDate.value = state.meta2.runDate || "";
-    els.t2Version.value = state.meta2.version || "";
     els.t2Page.value = state.meta2.page || "";
   }
 
@@ -971,7 +973,6 @@
       unit: els.t2Unit.value,
       jobDir: els.t2JobDir.value,
       runDate: els.t2RunDate.value,
-      version: els.t2Version.value,
       page: els.t2Page.value
     };
   }
@@ -1693,11 +1694,8 @@
       els.resultTableBody.innerHTML = rowsHtml.join("");
     } else {
       const m = state.meta2;
-      const verText = (m.version || "").trim() || "3.4";
       els.tableHeaderPreview.innerHTML =
-        '<div class="meta-title-banner">BASIC SURVEY COMPUTATIONS Version ' +
-        escapeHtml(verText) +
-        " — JOIN COMPUTATION</div>" +
+        '<div class="meta-title-banner">BASIC SURVEY COMPUTATION — JOIN COMPUTATION</div>' +
         '<div class="meta-kv-grid">' +
         "<div><strong>OFFICE / UNIT:</strong> " +
         escapeHtml(m.unit || "—") +
@@ -1822,7 +1820,7 @@
     const dir = String(state.meta2.jobDir || "")
       .trim()
       .replace(/[^A-Za-z0-9_-]+/g, "_");
-    return dir ? dir + "_JOIN" : "HK1980_V34_JOIN";
+    return dir ? dir + "_JOIN" : "HK1980_BSC_JOIN";
   }
 
   function renderOfficialTxt(model) {
@@ -2819,7 +2817,6 @@
       els.t2Unit,
       els.t2JobDir,
       els.t2RunDate,
-      els.t2Version,
       els.t2Page
     ].forEach(function (inp) {
       inp.addEventListener("input", function () {
@@ -2858,7 +2855,7 @@
     });
 
     els.btnLoadSample2.addEventListener("click", function () {
-      state.template = "basic_v34";
+      state.template = "basic_survey";
       state.groups = getSample2Groups();
       syncMetaInputsFromState();
       renderGroupsEditor();

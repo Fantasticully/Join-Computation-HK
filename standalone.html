@@ -422,10 +422,10 @@ code {
   align-content: space-between;
 }
 
-.meta-grid-3 {
+.meta-grid-2 {
   flex: 1;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.7rem 0.75rem;
   align-content: space-between;
 }
@@ -438,14 +438,14 @@ code {
 
 @media (max-width: 760px) {
   .meta-grid-4,
-  .meta-grid-3 {
+  .meta-grid-2 {
     grid-template-columns: 1fr 1fr;
   }
 }
 
 @media (max-width: 520px) {
   .meta-grid-4,
-  .meta-grid-3 {
+  .meta-grid-2 {
     grid-template-columns: 1fr;
   }
 }
@@ -1634,7 +1634,7 @@ select:focus {
           <h2>Select Output Template &amp; Job Metadata</h2>
         </div>
         <div class="preset-actions">
-          <button type="button" class="btn btn-ghost btn-sm" id="btnLoadSample1" title="Load sample stations for ESCS HD Land Surveying Unit Format">Load Sample Stations 1</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btnLoadSample1" title="Load sample stations for ESCS Format">Load Sample Stations 1</button>
           <button type="button" class="btn btn-ghost btn-sm" id="btnLoadSample2" title="Load sample stations for SMO Lands Department Format">Load Sample Stations 2</button>
           <button type="button" class="btn btn-outline btn-sm" id="btnClearMeta" title="Clear all metadata fields">Clear Metadata</button>
         </div>
@@ -1652,17 +1652,17 @@ select:focus {
                 <span class="tpl-check" aria-hidden="true">✓</span>
               </div>
               <div class="tpl-title">SURVEY SECTION — JOINS FOR ORIENTATION</div>
-              <div class="tpl-desc">ESCS HD Land Surveying Unit Format</div>
+              <div class="tpl-desc">ESCS Format</div>
               <div class="tpl-cols">STATION · NORTHING · EASTING · H.DIST. · BRG. · REMARKS</div>
             </label>
 
             <label class="template-card" id="tplCard2">
-              <input type="radio" name="templateType" value="basic_v34" />
+              <input type="radio" name="templateType" value="basic_survey" />
               <div class="tpl-top">
                 <span class="tpl-badge">Template 2</span>
                 <span class="tpl-check" aria-hidden="true">✓</span>
               </div>
-              <div class="tpl-title">BASIC SURVEY COMPUTATIONS Version 3.4</div>
+              <div class="tpl-title">BASIC SURVEY COMPUTATION</div>
               <div class="tpl-desc">SMO Lands Department Format</div>
               <div class="tpl-cols">STATION/POINT · BEARING · DISTANCE · NORTHING · EASTING</div>
             </label>
@@ -1717,9 +1717,9 @@ select:focus {
           </div>
 
           <!-- Template 2 Metadata Form -->
-          <div class="meta-pane-body hidden" id="metaBasicV34">
-            <div class="pane-heading">Header Metadata — Basic Survey Computations</div>
-            <div class="meta-grid-3">
+          <div class="meta-pane-body hidden" id="metaBasicSurvey">
+            <div class="pane-heading">Header Metadata — Basic Survey Computation</div>
+            <div class="meta-grid-2">
               <div class="field">
                 <label for="t2Unit">Organization / Office</label>
                 <input type="text" id="t2Unit" value="" autocomplete="off" />
@@ -1734,10 +1734,6 @@ select:focus {
                   <input type="text" id="t2RunDate" value="" autocomplete="off" />
                   <button type="button" class="btn btn-mini" id="btnT2Today" title="Fill today's date">Today</button>
                 </div>
-              </div>
-              <div class="field">
-                <label for="t2Version">Version</label>
-                <input type="text" id="t2Version" value="" autocomplete="off" />
               </div>
               <div class="field">
                 <label for="t2Page">Page</label>
@@ -2030,7 +2026,6 @@ window.HK_GEODETIC_STATIONS = [["101","816229.631","829686.935","TRIG","GREEN IS
       unit: "",
       jobDir: "",
       runDate: "",
-      version: "",
       page: ""
     };
   }
@@ -2595,19 +2590,22 @@ window.HK_GEODETIC_STATIONS = [["101","816229.631","829686.935","TRIG","GREEN IS
       });
     });
 
+    lines.push("");
+    lines.push("");
+    lines.push(" ".repeat(29) + "* * *    End    * * *");
+
     return lines.join("\n") + "\n";
   }
 
   function generateTemplate2Txt(computedGroups, meta) {
     const lines = [];
-    const ver = (meta.version || "").trim() || "3.4";
+    const titleStr = "BASIC SURVEY COMPUTATION";
     const pageRaw = (meta.page || "").trim();
     const pageDisplay = pageRaw ? "Page " + pageRaw : "Page ___ / ___";
+    const titleGap = Math.max(2, 78 - titleStr.length - pageDisplay.length);
 
     lines.push("=".repeat(78));
-    lines.push(
-      ("BASIC SURVEY COMPUTATIONS     Version  " + ver.padEnd(16, " ") + pageDisplay).trimEnd()
-    );
+    lines.push((titleStr + " ".repeat(titleGap) + pageDisplay).trimEnd());
     lines.push("=".repeat(78));
 
     const unitStr = (meta.unit || "").trim();
@@ -2735,7 +2733,7 @@ window.HK_GEODETIC_STATIONS = [["101","816229.631","829686.935","TRIG","GREEN IS
     tplCard1: document.getElementById("tplCard1"),
     tplCard2: document.getElementById("tplCard2"),
     metaSurveySection: document.getElementById("metaSurveySection"),
-    metaBasicV34: document.getElementById("metaBasicV34"),
+    metaBasicSurvey: document.getElementById("metaBasicSurvey"),
     groupsContainer: document.getElementById("groupsContainer"),
     btnAddGroup: document.getElementById("btnAddGroup"),
     btnComputeNow: document.getElementById("btnComputeNow"),
@@ -2775,7 +2773,6 @@ window.HK_GEODETIC_STATIONS = [["101","816229.631","829686.935","TRIG","GREEN IS
     t2Unit: document.getElementById("t2Unit"),
     t2JobDir: document.getElementById("t2JobDir"),
     t2RunDate: document.getElementById("t2RunDate"),
-    t2Version: document.getElementById("t2Version"),
     t2Page: document.getElementById("t2Page"),
     btnT2Today: document.getElementById("btnT2Today"),
 
@@ -2827,8 +2824,10 @@ window.HK_GEODETIC_STATIONS = [["101","816229.631","829686.935","TRIG","GREEN IS
       if (!raw) return null;
       const parsed = JSON.parse(raw);
       if (parsed && Array.isArray(parsed.groups) && parsed.groups.length > 0) {
+        const savedTpl =
+          parsed.template === "basic_v34" ? "basic_survey" : parsed.template || "survey_section";
         return {
-          template: parsed.template || "survey_section",
+          template: savedTpl,
           meta1: makeBlankMeta1(),
           meta2: makeBlankMeta2(),
           groups: parsed.groups
@@ -2890,7 +2889,7 @@ window.HK_GEODETIC_STATIONS = [["101","816229.631","829686.935","TRIG","GREEN IS
     els.tplCard1.classList.toggle("active", isT1);
     els.tplCard2.classList.toggle("active", !isT1);
     els.metaSurveySection.classList.toggle("hidden", !isT1);
-    els.metaBasicV34.classList.toggle("hidden", isT1);
+    els.metaBasicSurvey.classList.toggle("hidden", isT1);
 
     els.t1CompFolder.value = state.meta1.compFolder || "";
     els.t1JobNo.value = state.meta1.jobNo || "";
@@ -2904,7 +2903,6 @@ window.HK_GEODETIC_STATIONS = [["101","816229.631","829686.935","TRIG","GREEN IS
     els.t2Unit.value = state.meta2.unit || "";
     els.t2JobDir.value = state.meta2.jobDir || "";
     els.t2RunDate.value = state.meta2.runDate || "";
-    els.t2Version.value = state.meta2.version || "";
     els.t2Page.value = state.meta2.page || "";
   }
 
@@ -2923,7 +2921,6 @@ window.HK_GEODETIC_STATIONS = [["101","816229.631","829686.935","TRIG","GREEN IS
       unit: els.t2Unit.value,
       jobDir: els.t2JobDir.value,
       runDate: els.t2RunDate.value,
-      version: els.t2Version.value,
       page: els.t2Page.value
     };
   }
@@ -3645,11 +3642,8 @@ window.HK_GEODETIC_STATIONS = [["101","816229.631","829686.935","TRIG","GREEN IS
       els.resultTableBody.innerHTML = rowsHtml.join("");
     } else {
       const m = state.meta2;
-      const verText = (m.version || "").trim() || "3.4";
       els.tableHeaderPreview.innerHTML =
-        '<div class="meta-title-banner">BASIC SURVEY COMPUTATIONS Version ' +
-        escapeHtml(verText) +
-        " — JOIN COMPUTATION</div>" +
+        '<div class="meta-title-banner">BASIC SURVEY COMPUTATION — JOIN COMPUTATION</div>' +
         '<div class="meta-kv-grid">' +
         "<div><strong>OFFICE / UNIT:</strong> " +
         escapeHtml(m.unit || "—") +
@@ -3774,7 +3768,7 @@ window.HK_GEODETIC_STATIONS = [["101","816229.631","829686.935","TRIG","GREEN IS
     const dir = String(state.meta2.jobDir || "")
       .trim()
       .replace(/[^A-Za-z0-9_-]+/g, "_");
-    return dir ? dir + "_JOIN" : "HK1980_V34_JOIN";
+    return dir ? dir + "_JOIN" : "HK1980_BSC_JOIN";
   }
 
   function renderOfficialTxt(model) {
@@ -4771,7 +4765,6 @@ window.HK_GEODETIC_STATIONS = [["101","816229.631","829686.935","TRIG","GREEN IS
       els.t2Unit,
       els.t2JobDir,
       els.t2RunDate,
-      els.t2Version,
       els.t2Page
     ].forEach(function (inp) {
       inp.addEventListener("input", function () {
@@ -4810,7 +4803,7 @@ window.HK_GEODETIC_STATIONS = [["101","816229.631","829686.935","TRIG","GREEN IS
     });
 
     els.btnLoadSample2.addEventListener("click", function () {
-      state.template = "basic_v34";
+      state.template = "basic_survey";
       state.groups = getSample2Groups();
       syncMetaInputsFromState();
       renderGroupsEditor();

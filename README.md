@@ -19,14 +19,15 @@ Designed to work **offline out-of-the-box** on desktop PCs, laptops, tablets, an
   - Switch any Standpoint (`@`) or Target (`-`) row to **Self-Defined** to enter custom station names (e.g., `STN1`, `CP01`, `PEG-A`) and HK1980 Grid coordinates (`Northing`, `Easting`).
   - Remembers custom station coordinates within your job session for 1-click reuse across multiple standpoint groups.
 - **Two Official Result Templates**
-  1. **Template 1 — SURVEY SECTION — JOINS FOR ORIENTATION (`ESCS HD Land Surveying Unit Format`)**
+  1. **Template 1 — SURVEY SECTION — JOINS FOR ORIENTATION (`ESCS Format`)**
      - Station prefix format: `@5125.055` / `-5125.056`
      - Column order: `STATION` | `NORTHING` | `EASTING` | `H.DIST.` | `BRG.` | `REMARKS`
      - Header fields: `COMP FOLDER`, `JOB NO.`, `SURVEYED BY`, `CHECKED BY`, `DATE`, `RUN TIMESTAMP`, `PAGE`
-  2. **Template 2 — BASIC SURVEY COMPUTATIONS Version 3.4 (`SMO Lands Department Format`)**
+     - Footer marker: `* * *    End    * * *`
+  2. **Template 2 — BASIC SURVEY COMPUTATION (`SMO Lands Department Format`)**
      - Station prefix format: `@ 5168.006` / `- 5168.005`
      - Column order: `STATION/POINT` | `BEARING` | `DISTANCE` | `NORTHING` | `EASTING`
-     - Header fields: `Organization / Office`, `JOB DIRECTORY`, `DATE OF RUN`, `Version`, `Page`
+     - Header fields: `Organization / Office`, `JOB DIRECTORY`, `DATE OF RUN`, `Page`
 - **Multiple Result Views, Interactive Map & Exports**
   - **Formatted Table View** (with optional DMS `DDD° MM′ SS″` and `ΔN / ΔE` check details)
   - **Official `.txt` Format** (exact 78/79-column monospaced printout with **Copy `.txt`** and **Download `.txt`**; all header metadata fields start blank by default for per-job entry)
