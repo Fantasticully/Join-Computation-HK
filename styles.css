@@ -1251,7 +1251,9 @@ select:focus {
 .map-viewport {
   position: relative;
   width: 100%;
-  height: 500px;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  min-height: 480px;
   border-radius: var(--radius-sm);
   border: 1px solid #94a3b8;
   background: #e8eef5;
@@ -1261,14 +1263,49 @@ select:focus {
   cursor: grab;
 }
 
+.map-viewport[data-map-size="3x2"] {
+  aspect-ratio: 3 / 2;
+}
+
+.map-viewport[data-map-size="4x3"] {
+  aspect-ratio: 4 / 3;
+}
+
 .map-viewport.dragging {
   cursor: grabbing;
 }
 
 @media (max-width: 680px) {
-  .map-viewport {
-    height: 400px;
+  .map-viewport,
+  .map-viewport[data-map-size="3x2"],
+  .map-viewport[data-map-size="4x3"] {
+    aspect-ratio: auto;
+    height: 56vh;
+    min-height: 400px;
+    max-height: 78vh;
   }
+  .map-viewport[data-map-size="3x2"] {
+    height: 64vh;
+  }
+  .map-viewport[data-map-size="4x3"] {
+    height: 72vh;
+  }
+}
+
+.map-size-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.79rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.map-size-control select {
+  width: auto;
+  min-height: 31px;
+  padding: 0.18rem 0.4rem;
+  font-size: 0.78rem;
 }
 
 .map-tiles-layer {

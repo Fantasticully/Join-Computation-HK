@@ -1259,7 +1259,9 @@ select:focus {
 .map-viewport {
   position: relative;
   width: 100%;
-  height: 500px;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  min-height: 480px;
   border-radius: var(--radius-sm);
   border: 1px solid #94a3b8;
   background: #e8eef5;
@@ -1269,14 +1271,49 @@ select:focus {
   cursor: grab;
 }
 
+.map-viewport[data-map-size="3x2"] {
+  aspect-ratio: 3 / 2;
+}
+
+.map-viewport[data-map-size="4x3"] {
+  aspect-ratio: 4 / 3;
+}
+
 .map-viewport.dragging {
   cursor: grabbing;
 }
 
 @media (max-width: 680px) {
-  .map-viewport {
-    height: 400px;
+  .map-viewport,
+  .map-viewport[data-map-size="3x2"],
+  .map-viewport[data-map-size="4x3"] {
+    aspect-ratio: auto;
+    height: 56vh;
+    min-height: 400px;
+    max-height: 78vh;
   }
+  .map-viewport[data-map-size="3x2"] {
+    height: 64vh;
+  }
+  .map-viewport[data-map-size="4x3"] {
+    height: 72vh;
+  }
+}
+
+.map-size-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.79rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.map-size-control select {
+  width: auto;
+  min-height: 31px;
+  padding: 0.18rem 0.4rem;
+  font-size: 0.78rem;
 }
 
 .map-tiles-layer {
@@ -1977,11 +2014,19 @@ select:focus {
             </label>
             <button type="button" class="btn btn-secondary btn-sm" id="btnMapFit">Fit All Joins</button>
             <button type="button" class="btn btn-outline btn-sm" id="btnMapSavePng" title="Save the current map view as a PNG image">Save Map Image</button>
+            <label class="map-size-control" title="Map height ratio — 16:9 (compact), 3:2, or 4:3 (tallest)">
+              <span>Map size</span>
+              <select id="selMapSize" aria-label="Map viewport size">
+                <option value="16x9" selected>16:9</option>
+                <option value="3x2">3:2</option>
+                <option value="4x3">4:3</option>
+              </select>
+            </label>
           </div>
         </div>
       </div>
 
-      <div class="map-viewport" id="mapViewport">
+      <div class="map-viewport" id="mapViewport" data-map-size="16x9">
         <div class="map-tiles-layer" id="mapTilesLayer"></div>
         <svg class="map-vector-layer" id="mapVectorSvg" xmlns="http://www.w3.org/2000/svg"></svg>
 
@@ -2055,6 +2100,9 @@ window.HK_GEODETIC_STATIONS = [["101","816229.631","829686.935","TRIG","GREEN IS
   "use strict";
 
   const STORAGE_KEY = "hk1980_join_comp_stations_v3";
+  const MAP_SIZE_STORAGE_KEY = "hk1980_map_size_v1";
+  const MAP_SIZE_VALUES = ["16x9", "3x2", "4x3"];
+  const DEFAULT_MAP_SIZE = "16x9";
 
   // Official HKSAR Government CORS-enabled Geodetic APIs
   const CSDI_WFS_BASE =
@@ -2929,6 +2977,7 @@ window.HK_GEODETIC_STATIONS = [["101","816229.631","829686.935","TRIG","GREEN IS
     chkShowAllStations: document.getElementById("chkShowAllStations"),
     btnMapFit: document.getElementById("btnMapFit"),
     btnMapSavePng: document.getElementById("btnMapSavePng"),
+    selMapSize: document.getElementById("selMapSize"),
     btnZoomIn: document.getElementById("btnZoomIn"),
     btnZoomOut: document.getElementById("btnZoomOut")
   };
@@ -2975,6 +3024,30 @@ window.HK_GEODETIC_STATIONS = [["101","816229.631","829686.935","TRIG","GREEN IS
       return null;
     }
     return null;
+  }
+
+  function normalizeMapSize(value) {
+    return MAP_SIZE_VALUES.indexOf(value) >= 0 ? value : DEFAULT_MAP_SIZE;
+  }
+
+  function loadSavedMapSize() {
+    try {
+      return normalizeMapSize(localStorage.getItem(MAP_SIZE_STORAGE_KEY));
+    } catch (_) {
+      return DEFAULT_MAP_SIZE;
+    }
+  }
+
+  // Applies the chosen map viewport size (16:9 / 3:2 / 4:3); optional persistence.
+  function applyMapSize(value, persist) {
+    const size = normalizeMapSize(value);
+    if (els.mapViewport) els.mapViewport.setAttribute("data-map-size", size);
+    if (els.selMapSize && els.selMapSize.value !== size) els.selMapSize.value = size;
+    if (persist) {
+      try {
+        localStorage.setItem(MAP_SIZE_STORAGE_KEY, size);
+      } catch (_) {}
+    }
   }
 
   function showToast(msg) {
@@ -5645,12 +5718,20 @@ window.HK_GEODETIC_STATIONS = [["101","816229.631","829686.935","TRIG","GREEN IS
 
     els.btnDownloadCsv.addEventListener("click", exportCsv);
 
+    if (els.selMapSize) {
+      els.selMapSize.addEventListener("change", function () {
+        applyMapSize(els.selMapSize.value, true);
+        mapController.render();
+      });
+    }
+
     els.btnPrint.addEventListener("click", function () {
       window.print();
     });
   }
 
   // Initialize App & Immediately Connect to Live HKSAR CSDI / SMO APIs
+  applyMapSize(loadSavedMapSize(), false);
   mapController.init();
   syncMetaInputsFromState();
   renderGroupsEditor();

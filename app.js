@@ -9,6 +9,9 @@
   "use strict";
 
   const STORAGE_KEY = "hk1980_join_comp_stations_v3";
+  const MAP_SIZE_STORAGE_KEY = "hk1980_map_size_v1";
+  const MAP_SIZE_VALUES = ["16x9", "3x2", "4x3"];
+  const DEFAULT_MAP_SIZE = "16x9";
 
   // Official HKSAR Government CORS-enabled Geodetic APIs
   const CSDI_WFS_BASE =
@@ -883,6 +886,7 @@
     chkShowAllStations: document.getElementById("chkShowAllStations"),
     btnMapFit: document.getElementById("btnMapFit"),
     btnMapSavePng: document.getElementById("btnMapSavePng"),
+    selMapSize: document.getElementById("selMapSize"),
     btnZoomIn: document.getElementById("btnZoomIn"),
     btnZoomOut: document.getElementById("btnZoomOut")
   };
@@ -929,6 +933,30 @@
       return null;
     }
     return null;
+  }
+
+  function normalizeMapSize(value) {
+    return MAP_SIZE_VALUES.indexOf(value) >= 0 ? value : DEFAULT_MAP_SIZE;
+  }
+
+  function loadSavedMapSize() {
+    try {
+      return normalizeMapSize(localStorage.getItem(MAP_SIZE_STORAGE_KEY));
+    } catch (_) {
+      return DEFAULT_MAP_SIZE;
+    }
+  }
+
+  // Applies the chosen map viewport size (16:9 / 3:2 / 4:3); optional persistence.
+  function applyMapSize(value, persist) {
+    const size = normalizeMapSize(value);
+    if (els.mapViewport) els.mapViewport.setAttribute("data-map-size", size);
+    if (els.selMapSize && els.selMapSize.value !== size) els.selMapSize.value = size;
+    if (persist) {
+      try {
+        localStorage.setItem(MAP_SIZE_STORAGE_KEY, size);
+      } catch (_) {}
+    }
   }
 
   function showToast(msg) {
@@ -3599,12 +3627,20 @@
 
     els.btnDownloadCsv.addEventListener("click", exportCsv);
 
+    if (els.selMapSize) {
+      els.selMapSize.addEventListener("change", function () {
+        applyMapSize(els.selMapSize.value, true);
+        mapController.render();
+      });
+    }
+
     els.btnPrint.addEventListener("click", function () {
       window.print();
     });
   }
 
   // Initialize App & Immediately Connect to Live HKSAR CSDI / SMO APIs
+  applyMapSize(loadSavedMapSize(), false);
   mapController.init();
   syncMetaInputsFromState();
   renderGroupsEditor();

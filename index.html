@@ -295,11 +295,19 @@
             </label>
             <button type="button" class="btn btn-secondary btn-sm" id="btnMapFit">Fit All Joins</button>
             <button type="button" class="btn btn-outline btn-sm" id="btnMapSavePng" title="Save the current map view as a PNG image">Save Map Image</button>
+            <label class="map-size-control" title="Map height ratio — 16:9 (compact), 3:2, or 4:3 (tallest)">
+              <span>Map size</span>
+              <select id="selMapSize" aria-label="Map viewport size">
+                <option value="16x9" selected>16:9</option>
+                <option value="3x2">3:2</option>
+                <option value="4x3">4:3</option>
+              </select>
+            </label>
           </div>
         </div>
       </div>
 
-      <div class="map-viewport" id="mapViewport">
+      <div class="map-viewport" id="mapViewport" data-map-size="16x9">
         <div class="map-tiles-layer" id="mapTilesLayer"></div>
         <svg class="map-vector-layer" id="mapVectorSvg" xmlns="http://www.w3.org/2000/svg"></svg>
 
