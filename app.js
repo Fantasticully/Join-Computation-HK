@@ -2037,9 +2037,8 @@
 
     // All-geodetic-control-points layer tuning
     const MAX_ALL_STATION_MARKERS = 1200;
-    const MAX_ALL_STATION_LABELS = 250;
-    // Station labels appear only at map scale 1:200 or larger (denominator <= 200).
-    const LABEL_SCALE_DENOMINATOR = 200;
+    // Station / BM name tags appear from zoom level 16 upward (16/17/18/...)
+    const MIN_ALL_STATION_LABEL_ZOOM = 16;
     // 0.0254 m / 96 dpi: converts metres-per-pixel into a map-ratio denominator.
     const MAP_METRE_PER_SCREEN_METRE = 0.0002645833;
 
@@ -2665,8 +2664,7 @@
       }
 
       const scaleDenominator = getScaleDenominator();
-      const showLabels =
-        visible.length <= MAX_ALL_STATION_LABELS && scaleDenominator <= LABEL_SCALE_DENOMINATOR;
+      const showLabels = zoom >= MIN_ALL_STATION_LABEL_ZOOM;
       const parts = ['<g class="all-station-layer">'];
       let drawn = 0;
 
@@ -3033,7 +3031,7 @@
           bits.push(allStationsLayer.visible.toLocaleString() + " in view");
         }
         if (!allStationsLayer.labels) {
-          bits.push("labels at 1:" + LABEL_SCALE_DENOMINATOR);
+          bits.push("labels from zoom " + MIN_ALL_STATION_LABEL_ZOOM);
           bits.push("scale 1:" + Math.round(allStationsLayer.scale).toLocaleString("en-US"));
         }
 
