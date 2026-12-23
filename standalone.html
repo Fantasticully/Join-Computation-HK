@@ -4573,6 +4573,223 @@ window.HK_GEODETIC_STATIONS = [["101","816229.631","829686.935","TRIG","GREEN IS
       ctx.fillText(scaleInfo.label, 12 + scaleInfo.widthPx, y + 24);
     }
 
+    function roundRectPath(ctx, x, y, w, h, r) {
+      const rad = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rad, y);
+      ctx.lineTo(x + w - rad, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+      ctx.lineTo(x + w, y + h - rad);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+      ctx.lineTo(x + rad, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+      ctx.lineTo(x, y + rad);
+      ctx.quadraticCurveTo(x, y, x + rad, y);
+      ctx.closePath();
+    }
+
+    function truncateCanvasText(ctx, text, maxWidth) {
+      const str = String(text == null ? "" : text);
+      if (ctx.measureText(str).width <= maxWidth) return str;
+      let cut = str;
+      while (cut.length > 1 && ctx.measureText(cut + "…").width > maxWidth) {
+        cut = cut.slice(0, -1);
+      }
+      return cut + "…";
+    }
+
+    // Grid-north arrow badge drawn into the exported PNG (top-right corner)
+    function drawExportNorthArrow(ctx, vp) {
+      const w = 36;
+      const h = 42;
+      const x = vp.w - w - 10;
+      const y = 10;
+
+      ctx.save();
+      roundRectPath(ctx, x, y, w, h, 6);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.95)";
+      ctx.fill();
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.fillStyle = "#0f4c5c";
+      ctx.font = "700 10px monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("N", x + w / 2, y + 12);
+
+      const ax = x + w / 2 - 8;
+      const ay = y + 20;
+      ctx.beginPath();
+      ctx.moveTo(ax + 8, ay + 1);
+      ctx.lineTo(ax + 3, ay + 14);
+      ctx.lineTo(ax + 8, ay + 11);
+      ctx.lineTo(ax + 13, ay + 14);
+      ctx.closePath();
+      ctx.fillStyle = "#0f4c5c";
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function buildExportLegendRows() {
+      const rows = [];
+
+      if (currentModel) {
+        const joinRows = [];
+        currentModel.groups.forEach(function (g) {
+          g.targets.forEach(function (t) {
+            if (!t.join) return;
+            joinRows.push({
+              kind: "join",
+              color: t.color,
+              text:
+                "@" +
+                (g.from.station || "---") +
+                " → -" +
+                (t.station || "---") +
+                " · " +
+                t.join.hpBrg +
+                " · " +
+                t.join.distStr +
+                " m"
+            });
+          });
+        });
+        const maxJoinRows = 8;
+        joinRows.slice(0, maxJoinRows).forEach(function (row) {
+          rows.push(row);
+        });
+        if (joinRows.length > maxJoinRows) {
+          const extra = joinRows.length - maxJoinRows;
+          rows.push({ kind: "text", text: "+ " + extra + " more join line" + (extra === 1 ? "" : "s") });
+        }
+
+        const pts = collectValidPoints(currentModel);
+        if (pts.some(function (p) { return p.role === "at"; })) {
+          rows.push({ kind: "at", text: "Standpoint (From)" });
+        }
+        if (pts.some(function (p) { return p.role === "to"; })) {
+          rows.push({ kind: "to", text: "Target (To)" });
+        }
+      }
+
+      if (els.chkShowAllStations && els.chkShowAllStations.checked) {
+        rows.push({ kind: "aqua", text: "Control point (TRIG / TRAV / SATREF)" });
+        rows.push({ kind: "bm", text: "Bench Mark (BM)" });
+      }
+
+      return rows;
+    }
+
+    // Legend panel drawn into the exported PNG (top-left corner)
+    function drawExportLegend(ctx, vp) {
+      const rows = buildExportLegendRows();
+      if (rows.length === 0) return;
+
+      const pad = 7;
+      const lineH = 14;
+      const titleH = 15;
+      const symbolW = 18;
+      const textGap = 6;
+      const maxPanelW = Math.max(120, Math.min(330, vp.w - 62));
+      const maxTextW = Math.max(60, maxPanelW - pad * 2 - symbolW - textGap);
+
+      ctx.save();
+      ctx.font = "600 9.5px monospace";
+      const texts = rows.map(function (row) {
+        return truncateCanvasText(ctx, row.text, maxTextW);
+      });
+
+      let panelW = 92;
+      texts.forEach(function (txt) {
+        const w = ctx.measureText(txt).width + symbolW + textGap + pad * 2;
+        if (w > panelW) panelW = w;
+      });
+      panelW = Math.min(panelW, maxPanelW);
+
+      const panelH = pad * 2 + titleH + rows.length * lineH;
+      const x = 10;
+      const y = 10;
+
+      roundRectPath(ctx, x, y, panelW, panelH, 6);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
+      ctx.fill();
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.fillStyle = "#0f4c5c";
+      ctx.font = "700 9.5px monospace";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText("LEGEND", x + pad, y + pad + 5);
+      ctx.strokeStyle = "#e2e8f0";
+      ctx.beginPath();
+      ctx.moveTo(x + pad, y + pad + titleH - 3.5);
+      ctx.lineTo(x + panelW - pad, y + pad + titleH - 3.5);
+      ctx.stroke();
+
+      const top = y + pad + titleH;
+      rows.forEach(function (row, i) {
+        const cy = top + i * lineH + lineH / 2;
+        const sx = x + pad;
+        const tx = sx + symbolW + textGap;
+
+        ctx.save();
+        if (row.kind === "join") {
+          ctx.strokeStyle = row.color || "#0284c7";
+          ctx.lineWidth = 3;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(sx + 1, cy);
+          ctx.lineTo(sx + symbolW - 3, cy);
+          ctx.stroke();
+        } else if (row.kind === "at") {
+          ctx.beginPath();
+          ctx.moveTo(sx + 7, cy - 6);
+          ctx.lineTo(sx + 1.5, cy + 5);
+          ctx.lineTo(sx + 12.5, cy + 5);
+          ctx.closePath();
+          ctx.fillStyle = "#0f4c5c";
+          ctx.fill();
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath();
+          ctx.arc(sx + 7, cy + 1.2, 1.2, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (row.kind === "to") {
+          ctx.beginPath();
+          ctx.arc(sx + 7, cy, 4.6, 0, Math.PI * 2);
+          ctx.fillStyle = "#1e3a8a";
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(sx + 7, cy, 1.6, 0, Math.PI * 2);
+          ctx.fillStyle = "#7dd3fc";
+          ctx.fill();
+        } else if (row.kind === "aqua" || row.kind === "bm") {
+          ctx.fillStyle = row.kind === "aqua" ? "#22d3ee" : "#e879f9";
+          ctx.strokeStyle = row.kind === "aqua" ? "#0f172a" : "#4a044e";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.rect(sx + 3, cy - 4, 8, 8);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(sx + 5.6, cy - 1.4, 2.8, 2.8);
+        }
+        ctx.restore();
+
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "600 9.5px monospace";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText(texts[i], tx, cy + 0.5);
+      });
+
+      ctx.restore();
+    }
+
     function paintExportCanvas(vp, scaleFactor, includeTiles, vectorImg) {
       const canvas = document.createElement("canvas");
       canvas.width = Math.max(1, Math.round(vp.w * scaleFactor));
@@ -4601,6 +4818,10 @@ window.HK_GEODETIC_STATIONS = [["101","816229.631","829686.935","TRIG","GREEN IS
       if (vectorImg) {
         ctx.drawImage(vectorImg, 0, 0, vp.w, vp.h);
       }
+
+      // Exported-image annotations: north arrow (top-right) + legend (top-left)
+      drawExportNorthArrow(ctx, vp);
+      drawExportLegend(ctx, vp);
 
       drawExportFooter(ctx, vp, includeTiles, tilesDrawn);
       return canvas;
