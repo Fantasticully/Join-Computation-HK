@@ -4,6 +4,8 @@ A lightweight, 100% client-side web application for performing **HK1980 Grid Joi
 
 Designed to work **offline out-of-the-box** on desktop PCs, laptops, tablets, and smartphones—either via the modular project files (`index.html`) or the single-file portable `standalone.html`.
 
+[![Build & Deploy Website (GitHub Pages)](https://github.com/Fantasticully/Join-Computation-Hong-Kong/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/Fantasticully/Join-Computation-Hong-Kong/actions/workflows/deploy-pages.yml)
+
 ---
 
 ## Key Features
@@ -40,6 +42,10 @@ Designed to work **offline out-of-the-box** on desktop PCs, laptops, tablets, an
 
 ```text
 .
+├── .github/
+│   ├── actions/build-site/index.js   # Node.js 24 JavaScript action (validate + build site bundle)
+│   └── workflows/deploy-pages.yml    # Manual "Run workflow" button + GitHub Pages deployment
+├── action.yml        # Repository action metadata (runs.using: node24)
 ├── index.html        # Modular web app entry point
 ├── styles.css        # Responsive desktop, mobile & print styles
 ├── app.js            # Join computation engine, autocomplete & template formatters
@@ -65,11 +71,52 @@ cd "Join Computation"
 ### 2. Run on Mobile Devices (iPhone / iPad / Android)
 - **Option A (GitHub Pages — Recommended for instant mobile link):**
   1. Push this repository to GitHub.
-  2. Go to **Settings → Pages → Build and deployment**, select **Deploy from a branch** (`main` / `/ (root)`), and save.
+  2. Go to **Settings → Pages → Build and deployment**, select **Deploy from a branch** (`main` / `/ (root)`), and save — or select **GitHub Actions** as the source to use the one-click deployment workflow described in [Run with GitHub Actions](#run-with-github-actions-one-click-build--deploy).
   3. Open `https://<your-username>.github.io/<repo-name>/` on any phone or tablet (and optionally use *Add to Home Screen*).
 - **Option B (Offline Single File):**
   1. Send **`standalone.html`** to your phone/tablet via AirDrop, WhatsApp, Email, Google Drive, or USB.
   2. Open `standalone.html` in mobile Chrome/Safari or an HTML viewer—all 6,329 HK geodetic stations work completely offline in the field.
+
+---
+
+## Run with GitHub Actions (One-Click Build & Deploy)
+
+The repository ships a **repository-level JavaScript action** — `action.yml` → `.github/actions/build-site/index.js`, declared as `runs.using: node24` — plus a Pages workflow (`.github/workflows/deploy-pages.yml`). The workflow adds the **Run workflow** action button in the GitHub **Actions** tab.
+
+### 1. Enable GitHub Pages (one-time)
+1. Open **Settings → Pages** (Build and deployment).
+2. Under **Source**, choose **GitHub Actions**.
+
+### 2. Press the action button
+1. Open the **Actions** tab → **Build & Deploy Website (GitHub Pages)**.
+2. Click **Run workflow**, keep the branch `main`, optionally untick `include_standalone`, then **Run workflow**.
+3. When the run finishes, the site is published at <https://fantasticully.github.io/Join-Computation-Hong-Kong/> (also shown in the run summary and the deployment status).
+
+`push` to `main` deploys automatically, while `pull_request` runs the same action in **validate** mode (`app.js` / `stations.js` parse checks, station counts, `standalone.html` integrity) without deploying.
+
+### What the action does
+
+| Step | Detail |
+| --- | --- |
+| Inputs | `source-dir` (default `.`), `output-dir` (default `dist`), `include-standalone` (default `true`), `mode` (`build` or `validate`) |
+| Validation | Parses `app.js` and `stations.js` (compile-only, nothing executed), checks `index.html` references, and verifies the embedded 230 `TRIG` / 4,218 `TRAV` / 19 `SATREF` / 1,862 `BM` stations |
+| Build | Copies `index.html`, `styles.css`, `app.js`, `stations.js`, `LICENSE`, `README.md` and optional `standalone.html` into `dist/`, then writes `dist/build-info.json` (commit, run id, station counts, per-file sizes and SHA-256) |
+| Outputs | `site-path`, `file-count`, `station-count`, `build-stamp` |
+
+### Use the repository as an action (Node.js 24)
+
+```yaml
+- uses: actions/checkout@v7
+  with:
+    repository: Fantasticully/Join-Computation-Hong-Kong
+    path: join-app
+- uses: Fantasticully/Join-Computation-Hong-Kong@main
+  with:
+    source-dir: join-app
+    output-dir: site
+```
+
+The action runs on the GitHub-hosted **Node.js 24** runtime (`runs.using: node24`), needs no `npm install`, no build tooling and no network access.
 
 ---
 

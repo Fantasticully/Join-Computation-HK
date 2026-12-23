@@ -1,0 +1,39 @@
+name: 'HK1980 Join Computation — Build Site Bundle'
+description: 'Validates and assembles the HK1980 Join Computation static website files (modular build + optional standalone bundle) into a deployable folder.'
+author: 'Fantasticully'
+
+branding:
+  icon: 'package'
+  color: 'blue'
+
+inputs:
+  source-dir:
+    description: 'Folder that contains index.html, styles.css, app.js, stations.js and standalone.html'
+    required: false
+    default: '.'
+  output-dir:
+    description: 'Folder that receives the deployable site bundle (its contents are removed before the build)'
+    required: false
+    default: 'dist'
+  include-standalone:
+    description: 'Copy the single-file standalone.html build into the bundle (true or false)'
+    required: false
+    default: 'true'
+  mode:
+    description: 'build = validate and write the bundle, validate = run all checks only'
+    required: false
+    default: 'build'
+
+outputs:
+  site-path:
+    description: 'Absolute path of the generated site bundle'
+  file-count:
+    description: 'Number of site files copied into the bundle'
+  station-count:
+    description: 'Total number of HK geodetic control stations found in stations.js'
+  build-stamp:
+    description: 'ISO-8601 UTC timestamp of the build'
+
+runs:
+  using: 'node24'
+  main: '.github/actions/build-site/index.js'
