@@ -1263,6 +1263,14 @@ select:focus {
   cursor: grab;
 }
 
+.map-viewport[data-map-size="5x3"] {
+  aspect-ratio: 5 / 3;
+}
+
+.map-viewport[data-map-size="16x10"] {
+  aspect-ratio: 16 / 10;
+}
+
 .map-viewport[data-map-size="3x2"] {
   aspect-ratio: 3 / 2;
 }
@@ -1277,12 +1285,20 @@ select:focus {
 
 @media (max-width: 680px) {
   .map-viewport,
+  .map-viewport[data-map-size="5x3"],
+  .map-viewport[data-map-size="16x10"],
   .map-viewport[data-map-size="3x2"],
   .map-viewport[data-map-size="4x3"] {
     aspect-ratio: auto;
     height: 56vh;
     min-height: 400px;
     max-height: 78vh;
+  }
+  .map-viewport[data-map-size="5x3"] {
+    height: 58vh;
+  }
+  .map-viewport[data-map-size="16x10"] {
+    height: 60vh;
   }
   .map-viewport[data-map-size="3x2"] {
     height: 64vh;

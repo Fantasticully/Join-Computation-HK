@@ -1271,6 +1271,14 @@ select:focus {
   cursor: grab;
 }
 
+.map-viewport[data-map-size="5x3"] {
+  aspect-ratio: 5 / 3;
+}
+
+.map-viewport[data-map-size="16x10"] {
+  aspect-ratio: 16 / 10;
+}
+
 .map-viewport[data-map-size="3x2"] {
   aspect-ratio: 3 / 2;
 }
@@ -1285,12 +1293,20 @@ select:focus {
 
 @media (max-width: 680px) {
   .map-viewport,
+  .map-viewport[data-map-size="5x3"],
+  .map-viewport[data-map-size="16x10"],
   .map-viewport[data-map-size="3x2"],
   .map-viewport[data-map-size="4x3"] {
     aspect-ratio: auto;
     height: 56vh;
     min-height: 400px;
     max-height: 78vh;
+  }
+  .map-viewport[data-map-size="5x3"] {
+    height: 58vh;
+  }
+  .map-viewport[data-map-size="16x10"] {
+    height: 60vh;
   }
   .map-viewport[data-map-size="3x2"] {
     height: 64vh;
@@ -2018,6 +2034,8 @@ select:focus {
               <span>Map size</span>
               <select id="selMapSize" aria-label="Map viewport size">
                 <option value="16x9" selected>16:9</option>
+                <option value="5x3">5:3</option>
+                <option value="16x10">16:10</option>
                 <option value="3x2">3:2</option>
                 <option value="4x3">4:3</option>
               </select>
@@ -2101,7 +2119,7 @@ window.HK_GEODETIC_STATIONS = [["101","816229.631","829686.935","TRIG","GREEN IS
 
   const STORAGE_KEY = "hk1980_join_comp_stations_v3";
   const MAP_SIZE_STORAGE_KEY = "hk1980_map_size_v1";
-  const MAP_SIZE_VALUES = ["16x9", "3x2", "4x3"];
+  const MAP_SIZE_VALUES = ["16x9", "5x3", "16x10", "3x2", "4x3"];
   const DEFAULT_MAP_SIZE = "16x9";
 
   // Official HKSAR Government CORS-enabled Geodetic APIs

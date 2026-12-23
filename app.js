@@ -10,7 +10,7 @@
 
   const STORAGE_KEY = "hk1980_join_comp_stations_v3";
   const MAP_SIZE_STORAGE_KEY = "hk1980_map_size_v1";
-  const MAP_SIZE_VALUES = ["16x9", "3x2", "4x3"];
+  const MAP_SIZE_VALUES = ["16x9", "5x3", "16x10", "3x2", "4x3"];
   const DEFAULT_MAP_SIZE = "16x9";
 
   // Official HKSAR Government CORS-enabled Geodetic APIs
