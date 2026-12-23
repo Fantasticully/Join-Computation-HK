@@ -4,7 +4,7 @@ A lightweight, 100% client-side web application for performing **HK1980 Grid Joi
 
 Designed to work **offline out-of-the-box** on desktop PCs, laptops, tablets, and smartphones—either via the modular project files (`index.html`) or the single-file portable `standalone.html`.
 
-[![Build & Deploy Website (GitHub Pages)](https://github.com/Fantasticully/Join-Computation-Hong-Kong/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/Fantasticully/Join-Computation-Hong-Kong/actions/workflows/deploy-pages.yml)
+[![Build & Deploy Website (GitHub Pages)](https://github.com/Fantasticully/Join-Computation-HK/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/Fantasticully/Join-Computation-HK/actions/workflows/deploy-pages.yml)
 
 ---
 
@@ -92,7 +92,9 @@ The repository ships a **repository-level JavaScript action** — `action.yml` �
 ### 2. Press the action button
 1. Open the **Actions** tab → **Build & Deploy Website (GitHub Pages)**.
 2. Click **Run workflow**, keep the branch `main`, optionally untick `include_standalone`, then **Run workflow**.
-3. When the run finishes, the site is published at <https://fantasticully.github.io/Join-Computation-Hong-Kong/> (also shown in the run summary and the deployment status).
+3. When the run finishes, the site is published at <https://fantasticully.github.io/Join-Computation-HK/> (also shown in the run summary and the deployment status).
+
+> ℹ️ The repository was renamed from `Join-Computation-Hong-Kong` to `Join-Computation-HK`, so the Pages address above is the current one — the old `/Join-Computation-Hong-Kong/` path now returns **404**. Update any bookmarks or shared links accordingly.
 
 `push` to `main` deploys automatically, while `pull_request` runs the same action in **validate** mode (`app.js` / `stations.js` parse checks, station counts, `standalone.html` integrity) without deploying.
 
@@ -110,9 +112,9 @@ The repository ships a **repository-level JavaScript action** — `action.yml` �
 ```yaml
 - uses: actions/checkout@v7
   with:
-    repository: Fantasticully/Join-Computation-Hong-Kong
+    repository: Fantasticully/Join-Computation-HK
     path: join-app
-- uses: Fantasticully/Join-Computation-Hong-Kong@main
+- uses: Fantasticully/Join-Computation-HK@main
   with:
     source-dir: join-app
     output-dir: site
