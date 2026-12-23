@@ -1881,6 +1881,7 @@ select:focus {
               <span>Coordinates (N, E)</span>
             </label>
             <button type="button" class="btn btn-secondary btn-sm" id="btnMapFit">Fit All Joins</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btnMapSavePng" title="Save the current map view as a PNG image">Save Map Image</button>
           </div>
         </div>
       </div>
@@ -2791,6 +2792,7 @@ window.HK_GEODETIC_STATIONS = [["101","816229.631","829686.935","TRIG","GREEN IS
     chkMapLineLabels: document.getElementById("chkMapLineLabels"),
     chkMapCoords: document.getElementById("chkMapCoords"),
     btnMapFit: document.getElementById("btnMapFit"),
+    btnMapSavePng: document.getElementById("btnMapSavePng"),
     btnZoomIn: document.getElementById("btnZoomIn"),
     btnZoomOut: document.getElementById("btnZoomOut")
   };
@@ -3793,6 +3795,7 @@ window.HK_GEODETIC_STATIONS = [["101","816229.631","829686.935","TRIG","GREEN IS
     let currentModel = null;
     let selectedFeature = null;
     let hasFittedOnce = false;
+    let exporting = false;
 
     const MIN_ZOOM = 10;
     const MAX_ZOOM = 20;
@@ -3996,6 +3999,8 @@ window.HK_GEODETIC_STATIONS = [["101","816229.631","829686.935","TRIG","GREEN IS
           urls.forEach(function (url) {
             const img = document.createElement("img");
             img.className = "map-tile";
+            // CORS-enabled so the visible map can later be composited/exported to PNG
+            img.crossOrigin = "anonymous";
             img.src = url;
             img.alt = "";
             img.style.left = leftPx + "px";
@@ -4009,7 +4014,7 @@ window.HK_GEODETIC_STATIONS = [["101","816229.631","829686.935","TRIG","GREEN IS
       }
     }
 
-    function updateScaleBar() {
+    function computeScaleInfo() {
       const mPerPx =
         (156543.03392 * Math.cos((centerLat * Math.PI) / 180)) / Math.pow(2, zoom);
       const targetMeters = mPerPx * 90;
@@ -4022,8 +4027,266 @@ window.HK_GEODETIC_STATIONS = [["101","816229.631","829686.935","TRIG","GREEN IS
         }
       }
       const widthPx = Math.max(40, Math.min(140, Math.round(chosen / mPerPx)));
-      els.mapScaleLine.style.width = widthPx + "px";
-      els.mapScaleText.textContent = chosen >= 1000 ? chosen / 1000 + " km" : chosen + " m";
+      return {
+        chosen: chosen,
+        widthPx: widthPx,
+        label: chosen >= 1000 ? chosen / 1000 + " km" : chosen + " m"
+      };
+    }
+
+    function updateScaleBar() {
+      const info = computeScaleInfo();
+      els.mapScaleLine.style.width = info.widthPx + "px";
+      els.mapScaleText.textContent = info.label;
+    }
+
+    function getBasemapCaption() {
+      if (basemap === "hk_topo") return "HK LandsD Topographic Map";
+      if (basemap === "hk_imagery") return "HK LandsD Aerial Imagery";
+      if (basemap === "osm") return "OpenStreetMap";
+      return "HK1980 Grid (Offline)";
+    }
+
+    function getBasemapAttribution(includeTiles, tilesDrawn) {
+      if (basemap === "grid") return "HK1980 Metric Coordinate Grid (Offline Mode)";
+      if (!includeTiles) return "Basemap omitted (cross-origin restriction)";
+      if (!tilesDrawn) return "Basemap tiles unavailable (offline)";
+      if (basemap === "osm") return "© OpenStreetMap contributors";
+      return "Map from Lands Department (CSDI / HKMS)";
+    }
+
+    function waitForTilesReady(timeoutMs) {
+      const tiles = Array.prototype.slice.call(
+        els.mapTilesLayer.querySelectorAll("img.map-tile")
+      );
+      if (tiles.length === 0) return Promise.resolve();
+
+      return new Promise(function (resolve) {
+        let settled = 0;
+        let done = false;
+        const total = tiles.length;
+
+        function finish() {
+          if (done) return;
+          done = true;
+          resolve();
+        }
+
+        const timer = setTimeout(finish, timeoutMs || 1800);
+
+        function onSettle() {
+          settled += 1;
+          if (settled >= total) {
+            clearTimeout(timer);
+            finish();
+          }
+        }
+
+        tiles.forEach(function (img) {
+          if (img.complete) {
+            onSettle();
+            return;
+          }
+          img.addEventListener("load", onSettle);
+          img.addEventListener("error", onSettle);
+        });
+      });
+    }
+
+    function serializeVectorSvg(vp) {
+      const clone = els.mapVectorSvg.cloneNode(true);
+      clone.setAttribute("width", String(vp.w));
+      clone.setAttribute("height", String(vp.h));
+      clone.setAttribute("viewBox", "0 0 " + vp.w + " " + vp.h);
+      const xml = new XMLSerializer().serializeToString(clone);
+      return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(xml);
+    }
+
+    function loadImageForCanvas(url) {
+      return new Promise(function (resolve, reject) {
+        const img = new Image();
+        img.onload = function () {
+          resolve(img);
+        };
+        img.onerror = function () {
+          reject(new Error("Map overlay image could not be rasterized"));
+        };
+        img.src = url;
+      });
+    }
+
+    function drawExportFooter(ctx, vp, includeTiles, tilesDrawn) {
+      const barH = 30;
+      const y = vp.h - barH;
+      const compact = vp.w < 620;
+      const scaleInfo = computeScaleInfo();
+
+      ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+      ctx.fillRect(0, y, vp.w, barH);
+      ctx.strokeStyle = "rgba(203, 213, 225, 0.9)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, y + 0.5);
+      ctx.lineTo(vp.w, y + 0.5);
+      ctx.stroke();
+
+      // Title (left) + attribution / timestamp (right)
+      ctx.textAlign = "left";
+      ctx.textBaseline = "alphabetic";
+      ctx.fillStyle = "#0f4c5c";
+      ctx.font = "700 " + (compact ? 9 : 11) + "px monospace";
+      ctx.fillText("HK1980 Join Computation · " + getBasemapCaption(), 8, y + 13);
+
+      const now = new Date();
+      const stamp =
+        String(now.getDate()).padStart(2, "0") +
+        "/" +
+        String(now.getMonth() + 1).padStart(2, "0") +
+        "/" +
+        now.getFullYear() +
+        " " +
+        String(now.getHours()).padStart(2, "0") +
+        ":" +
+        String(now.getMinutes()).padStart(2, "0");
+
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#475569";
+      ctx.font = "600 " + (compact ? 8 : 10) + "px monospace";
+      ctx.fillText(
+        getBasemapAttribution(includeTiles, tilesDrawn) + (compact ? "" : " · " + stamp),
+        vp.w - 8,
+        y + 13
+      );
+
+      // Scale bar (bottom-left)
+      ctx.fillStyle = "rgba(15, 76, 92, 0.14)";
+      ctx.fillRect(8, y + 18, scaleInfo.widthPx, 6);
+      ctx.strokeStyle = "#0f4c5c";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(8, y + 18.5);
+      ctx.lineTo(8 + scaleInfo.widthPx, y + 18.5);
+      ctx.moveTo(8, y + 18);
+      ctx.lineTo(8, y + 24);
+      ctx.moveTo(8 + scaleInfo.widthPx, y + 18);
+      ctx.lineTo(8 + scaleInfo.widthPx, y + 24);
+      ctx.stroke();
+
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "700 10px monospace";
+      ctx.fillText(scaleInfo.label, 12 + scaleInfo.widthPx, y + 24);
+    }
+
+    function paintExportCanvas(vp, scaleFactor, includeTiles, vectorImg) {
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(vp.w * scaleFactor));
+      canvas.height = Math.max(1, Math.round(vp.h * scaleFactor));
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(scaleFactor, 0, 0, scaleFactor, 0, 0);
+
+      ctx.fillStyle = "#e8eef5";
+      ctx.fillRect(0, 0, vp.w, vp.h);
+
+      let tilesDrawn = 0;
+      if (includeTiles) {
+        els.mapTilesLayer.querySelectorAll("img.map-tile").forEach(function (img) {
+          if (!img.complete || img.naturalWidth === 0 || img.style.display === "none") {
+            return;
+          }
+          const left = parseFloat(img.style.left) || 0;
+          const top = parseFloat(img.style.top) || 0;
+          try {
+            ctx.drawImage(img, left, top, 256, 256);
+            tilesDrawn += 1;
+          } catch (_) {}
+        });
+      }
+
+      if (vectorImg) {
+        ctx.drawImage(vectorImg, 0, 0, vp.w, vp.h);
+      }
+
+      drawExportFooter(ctx, vp, includeTiles, tilesDrawn);
+      return canvas;
+    }
+
+    function canvasToBlob(canvas) {
+      return new Promise(function (resolve, reject) {
+        if (canvas.toBlob) {
+          try {
+            canvas.toBlob(function (blob) {
+              if (blob) resolve(blob);
+              else reject(new Error("Empty PNG data"));
+            }, "image/png");
+          } catch (err) {
+            reject(err);
+          }
+          return;
+        }
+        try {
+          const dataUrl = canvas.toDataURL("image/png");
+          const base64 = dataUrl.split(",")[1] || "";
+          const bin = atob(base64);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          resolve(new Blob([bytes], { type: "image/png" }));
+        } catch (err) {
+          reject(err);
+        }
+      });
+    }
+
+    async function exportPng() {
+      if (exporting) return;
+      exporting = true;
+
+      const btn = els.btnMapSavePng;
+      const prevLabel = btn ? btn.textContent : "";
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "Saving…";
+      }
+
+      try {
+        const vp = getViewportSize();
+        const scaleFactor = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+        const includeTiles = basemap !== "grid";
+
+        if (includeTiles) {
+          await waitForTilesReady(1800);
+        }
+
+        let vectorImg = null;
+        try {
+          vectorImg = await loadImageForCanvas(serializeVectorSvg(vp));
+        } catch (_) {
+          vectorImg = null;
+        }
+
+        let blob = null;
+        let basemapOmitted = false;
+
+        try {
+          blob = await canvasToBlob(paintExportCanvas(vp, scaleFactor, includeTiles, vectorImg));
+        } catch (_) {
+          // Tainted canvas (tile server without CORS): export vectors only
+          blob = await canvasToBlob(paintExportCanvas(vp, scaleFactor, false, vectorImg));
+          basemapOmitted = true;
+        }
+
+        const fn = getSuggestedBaseFilename() + "_MAP.png";
+        downloadFile(blob, fn, "image/png");
+        showToast(basemapOmitted ? "Saved " + fn + " (basemap omitted)" : "Saved map image " + fn);
+      } catch (_) {
+        showToast("Could not export map image — please try again");
+      } finally {
+        exporting = false;
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = prevLabel || "Save Map Image";
+        }
+      }
     }
 
     function buildOfflineGridSvg(vp) {
@@ -4620,6 +4883,10 @@ window.HK_GEODETIC_STATIONS = [["101","816229.631","829686.935","TRIG","GREEN IS
         fitToModel();
       });
 
+      if (els.btnMapSavePng) {
+        els.btnMapSavePng.addEventListener("click", exportPng);
+      }
+
       document.querySelectorAll("[data-basemap]").forEach(function (btn) {
         btn.addEventListener("click", function () {
           basemap = btn.getAttribute("data-basemap");
@@ -4651,7 +4918,8 @@ window.HK_GEODETIC_STATIONS = [["101","816229.631","829686.935","TRIG","GREEN IS
         }
       },
       fitToModel: fitToModel,
-      render: render
+      render: render,
+      exportPng: exportPng
     };
   })();
 

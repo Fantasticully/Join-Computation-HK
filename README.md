@@ -31,7 +31,7 @@ Designed to work **offline out-of-the-box** on desktop PCs, laptops, tablets, an
 - **Multiple Result Views, Interactive Map & Exports**
   - **Formatted Table View** (with optional DMS `DDD° MM′ SS″` and `ΔN / ΔE` check details)
   - **Official `.txt` Format** (exact 78/79-column monospaced printout with **Copy `.txt`** and **Download `.txt`**; all header metadata fields start blank by default for per-job entry)
-  - **Interactive Bottom Survey Map** (plots directional join lines, station monuments, HK1980 `(N, E)` coordinates, HP/DMS bearings, and horizontal distances over **Official HK LandsD Topographic Map**, **HK Aerial Imagery**, **OpenStreetMap**, or an **Offline HK1980 Metric Coordinate Grid**)
+  - **Interactive Bottom Survey Map** (plots directional join lines, station monuments, HK1980 `(N, E)` coordinates, HP/DMS bearings, and horizontal distances over **Official HK LandsD Topographic Map**, **HK Aerial Imagery**, **OpenStreetMap**, or an **Offline HK1980 Metric Coordinate Grid**), with one-click **Save Map Image (PNG)** export of the current view (basemap, join vectors, labels, scale bar, attribution and timestamp)
   - **CSV Export** & **Print / Save as PDF** stylesheet
 
 ---
