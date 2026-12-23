@@ -1479,35 +1479,35 @@ select:focus {
 
 .map-empty-notice {
   position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1rem;
+  top: 10px;
+  left: 10px;
+  padding: 0;
   pointer-events: none;
   z-index: 15;
+  max-width: min(340px, calc(100% - 64px));
 }
 
 .map-empty-box {
-  max-width: 440px;
+  max-width: none;
   background: rgba(255, 255, 255, 0.94);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 1rem 1.2rem;
-  text-align: center;
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+  border-radius: 8px;
+  padding: 0.55rem 0.7rem;
+  text-align: left;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.14);
 }
 
 .map-empty-box strong {
   display: block;
-  font-size: 0.92rem;
+  font-size: 0.82rem;
   color: var(--primary);
-  margin-bottom: 0.35rem;
+  margin-bottom: 0.18rem;
 }
 
 .map-empty-box p {
   margin: 0;
-  font-size: 0.81rem;
+  font-size: 0.73rem;
+  line-height: 1.35;
   color: var(--text-muted);
 }
 
