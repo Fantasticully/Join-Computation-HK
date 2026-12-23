@@ -34,6 +34,8 @@ Designed to work **offline out-of-the-box** on desktop PCs, laptops, tablets, an
   - **Formatted Table View** (with optional DMS `DDD° MM′ SS″` and `ΔN / ΔE` check details)
   - **Official `.txt` Format** (exact 78/79-column monospaced printout with **Copy `.txt`** and **Download `.txt`**; all header metadata fields start blank by default for per-job entry)
   - **Interactive Bottom Survey Map** (plots directional join lines, station monuments, HK1980 `(N, E)` coordinates, HP/DMS bearings, and horizontal distances over **Official HK LandsD Topographic Map**, **HK Aerial Imagery**, **OpenStreetMap**, or an **Offline HK1980 Metric Coordinate Grid**), with one-click **Save Map Image (PNG)** export of the current view (basemap, join vectors, labels, scale bar, attribution and timestamp)
+  - **All Geodetic Control Points Overlay** — plots every embedded/live SMO control station (TRIG/TRAV/SATREF/BM) as survey marks — **aqua** for TRIG/TRAV/SATREF and **magenta/purple** for Bench Marks — viewport-culled for smooth panning and toggled by the **All Control Points** checkbox; station names/numbers appear only at map scale **1:200 or larger** (beyond the LandsD/OSM tile limits the map automatically falls back to the offline HK1980 grid)
+  - **Click-to-Assign Station Picker** — click any control-station mark on the map to open a **From / To (Standpoint Group #N)** menu that writes that station's number, Northing and Easting straight into the selected standpoint group
   - **CSV Export** & **Print / Save as PDF** stylesheet
 
 ---

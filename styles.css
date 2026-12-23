@@ -1397,6 +1397,86 @@ select:focus {
   color: #e2e8f0;
 }
 
+/* Control-station -> standpoint group picker */
+.map-station-picker {
+  position: absolute;
+  min-width: 270px;
+  max-width: min(360px, calc(100% - 24px));
+  max-height: min(380px, calc(100% - 80px));
+  overflow-y: auto;
+  background: rgba(15, 23, 42, 0.95);
+  color: #f8fafc;
+  border-radius: 8px;
+  padding: 0.55rem 0.65rem 0.65rem;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.35);
+  backdrop-filter: blur(4px);
+  z-index: 30;
+  font-size: 0.77rem;
+}
+
+.map-station-picker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  font-family: var(--mono-font);
+  font-weight: 700;
+  color: #7dd3fc;
+  line-height: 1.35;
+}
+
+.map-station-picker-coords {
+  font-family: var(--mono-font);
+  font-size: 0.72rem;
+  color: #cbd5e1;
+  margin: 0.15rem 0 0.45rem;
+}
+
+.map-station-picker-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.map-station-picker-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  width: 100%;
+  text-align: left;
+  background: rgba(255, 255, 255, 0.08);
+  color: #f8fafc;
+  border: 1px solid rgba(125, 211, 252, 0.35);
+  border-radius: 6px;
+  padding: 0.38rem 0.5rem;
+  font-family: var(--sans-font);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.map-station-picker-btn:hover {
+  background: rgba(2, 132, 199, 0.42);
+  border-color: #7dd3fc;
+}
+
+.picker-role-symbol {
+  font-family: var(--mono-font);
+  font-weight: 700;
+  background: var(--primary);
+  color: #ffffff;
+  border-radius: 4px;
+  padding: 0 0.38rem;
+}
+
+.picker-role-to {
+  background: #334155;
+}
+
+.all-station-node {
+  cursor: pointer;
+}
+
 .map-empty-notice {
   position: absolute;
   inset: 0;
@@ -1507,6 +1587,19 @@ select:focus {
   height: 4px;
   border-radius: 2px;
   flex-shrink: 0;
+}
+
+.legend-station-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.38rem 0.68rem;
+  border-radius: 6px;
+  border: 1px solid #67e8f9;
+  background: #ecfeff;
+  font-family: var(--mono-font);
+  font-size: 0.74rem;
+  color: #0e7490;
 }
 
 /* Footer */

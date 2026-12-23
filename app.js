@@ -19,10 +19,13 @@
   // Station Registry (initialized immediately from embedded offline backup, then live-refreshed via CSDI API on every page open)
   const stationMap = new Map();
   let stationList = [];
+  // Cached WGS84 positions for every control station (lazily built, invalidated on re-ingest)
+  let allStationsWgs = null;
 
   function ingestStationArray(records) {
     stationMap.clear();
     stationList = [];
+    allStationsWgs = null;
     for (let i = 0; i < records.length; i++) {
       const r = records[i];
       const obj = {
@@ -343,6 +346,7 @@
             lat: Number(data.wgsLat),
             lon: Number(data.wgsLong)
           });
+          allStationsWgs = null;
           if (latestModel) {
             latestModel = buildComputedModel();
             mapController.setModel(latestModel, false);
@@ -559,6 +563,39 @@
     const num = parseFloat(val);
     if (!Number.isFinite(num)) return "";
     return num.toFixed(3);
+  }
+
+  /**
+   * Lazily projects every embedded/live geodetic control station to WGS84 once
+   * so the "all control points" map layer can be culled and drawn on each
+   * pan/zoom frame without re-projecting thousands of stations.
+   * Uses the official SMO transform result when it is already cached;
+   * otherwise the local HK1980 -> WGS84 projection (no network requests).
+   */
+  function getAllStationsWgs() {
+    if (allStationsWgs) return allStationsWgs;
+
+    allStationsWgs = stationList
+      .filter(function (s) {
+        return Number.isFinite(s.n) && Number.isFinite(s.e);
+      })
+      .map(function (s) {
+        const key = s.n.toFixed(3) + "," + s.e.toFixed(3);
+        const cached = liveWgs84Cache.get(key);
+        const wgs = cached && cached !== "pending" ? cached : HK80_PROJ.hk80ToWgs84Local(s.n, s.e);
+        return {
+          id: s.id,
+          type: s.type,
+          name: s.name,
+          nStr: s.nStr,
+          eStr: s.eStr,
+          lat: wgs.lat,
+          lon: wgs.lon,
+          rank: TYPE_RANK[s.type] || 9
+        };
+      });
+
+    return allStationsWgs;
   }
 
   // =========================================================================
@@ -834,6 +871,7 @@
     mapTilesLayer: document.getElementById("mapTilesLayer"),
     mapVectorSvg: document.getElementById("mapVectorSvg"),
     mapInspector: document.getElementById("mapInspector"),
+    mapStationPicker: document.getElementById("mapStationPicker"),
     mapEmptyNotice: document.getElementById("mapEmptyNotice"),
     mapScaleLine: document.getElementById("mapScaleLine"),
     mapScaleText: document.getElementById("mapScaleText"),
@@ -842,6 +880,7 @@
     mapJoinLegend: document.getElementById("mapJoinLegend"),
     chkMapLineLabels: document.getElementById("chkMapLineLabels"),
     chkMapCoords: document.getElementById("chkMapCoords"),
+    chkShowAllStations: document.getElementById("chkShowAllStations"),
     btnMapFit: document.getElementById("btnMapFit"),
     btnMapSavePng: document.getElementById("btnMapSavePng"),
     btnZoomIn: document.getElementById("btnZoomIn"),
@@ -1835,6 +1874,148 @@
   }
 
   // =========================================================================
+  // Map control-station picker — assign a clicked station to a standpoint group
+  // =========================================================================
+
+  let pickedStation = null;
+
+  function onStationPickerOutside(ev) {
+    if (!els.mapStationPicker || els.mapStationPicker.classList.contains("hidden")) return;
+    if (ev.target === els.mapStationPicker || els.mapStationPicker.contains(ev.target)) return;
+    closeStationPicker();
+  }
+
+  function onStationPickerKey(ev) {
+    if (ev.key === "Escape") closeStationPicker();
+  }
+
+  function closeStationPicker() {
+    if (!els.mapStationPicker) return;
+    els.mapStationPicker.classList.add("hidden");
+    els.mapStationPicker.innerHTML = "";
+    els.mapStationPicker.style.left = "";
+    els.mapStationPicker.style.top = "";
+    document.removeEventListener("mousedown", onStationPickerOutside, true);
+    document.removeEventListener("keydown", onStationPickerKey, true);
+    pickedStation = null;
+  }
+
+  function openStationPicker(stationNo, clientX, clientY) {
+    if (!els.mapStationPicker || !els.mapViewport) return;
+    const stn = stationMap.get(String(stationNo || "").toUpperCase());
+    if (!stn) return;
+
+    closeStationPicker();
+    pickedStation = stn;
+
+    const options = state.groups
+      .map(function (_grp, idx) {
+        const groupNo = idx + 1;
+        return (
+          '<button type="button" class="map-station-picker-btn" data-role="from" data-group="' +
+          idx +
+          '"><span class="picker-role-symbol">@</span> From (Standpoint Group #' +
+          groupNo +
+          ")</button>" +
+          '<button type="button" class="map-station-picker-btn" data-role="to" data-group="' +
+          idx +
+          '"><span class="picker-role-symbol picker-role-to">-</span> To (Standpoint Group #' +
+          groupNo +
+          ")</button>"
+        );
+      })
+      .join("");
+
+    els.mapStationPicker.innerHTML =
+      '<div class="map-station-picker-head"><span>' +
+      escapeHtml(stn.type + " " + stn.id + (stn.name ? " · " + stn.name : "")) +
+      '</span><button type="button" class="map-inspector-close" id="btnCloseStationPicker" title="Close">✕</button></div>' +
+      '<div class="map-station-picker-coords">N ' +
+      escapeHtml(stn.nStr) +
+      " · E " +
+      escapeHtml(stn.eStr) +
+      '</div><div class="map-station-picker-list">' +
+      options +
+      "</div>";
+
+    els.mapStationPicker.classList.remove("hidden");
+
+    const rect = els.mapViewport.getBoundingClientRect();
+    const pickerW = els.mapStationPicker.offsetWidth || 300;
+    const pickerH = els.mapStationPicker.offsetHeight || 160;
+    const left = Math.max(8, Math.min(rect.width - pickerW - 8, clientX - rect.left + 14));
+    const top = Math.max(8, Math.min(rect.height - pickerH - 8, clientY - rect.top + 14));
+    els.mapStationPicker.style.left = left + "px";
+    els.mapStationPicker.style.top = top + "px";
+
+    els.mapStationPicker.querySelectorAll("[data-role]").forEach(function (btn) {
+      btn.addEventListener("mousedown", function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+      });
+      btn.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (pickedStation) {
+          applyPickedStation(btn.getAttribute("data-role"), parseInt(btn.getAttribute("data-group"), 10), pickedStation);
+        }
+      });
+    });
+
+    const closeBtn = els.mapStationPicker.querySelector("#btnCloseStationPicker");
+    if (closeBtn) closeBtn.addEventListener("click", closeStationPicker);
+
+    document.addEventListener("mousedown", onStationPickerOutside, true);
+    document.addEventListener("keydown", onStationPickerKey, true);
+  }
+
+  function applyPickedStation(role, groupIndex, stn) {
+    const grp = state.groups[groupIndex];
+    if (!grp || !stn) return;
+
+    if (role === "from") {
+      grp.from.mode = "geodetic";
+      grp.from.station = stn.id;
+      grp.from.northing = stn.nStr;
+      grp.from.easting = stn.eStr;
+    } else {
+      let target = null;
+      for (let i = 0; i < grp.targets.length; i++) {
+        const t = grp.targets[i];
+        if (!t.station && !t.northing && !t.easting) {
+          target = t;
+          break;
+        }
+      }
+      if (!target) {
+        target = makeEmptyPoint("geodetic");
+        grp.targets.push(target);
+      }
+      target.mode = "geodetic";
+      target.station = stn.id;
+      target.northing = stn.nStr;
+      target.easting = stn.eStr;
+    }
+
+    closeStationPicker();
+    renderGroupsEditor();
+    updateOutputs(false);
+
+    const box = els.groupsContainer.children[groupIndex];
+    if (box && box.scrollIntoView) box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+
+    showToast(
+      stn.type +
+        " " +
+        stn.id +
+        " → " +
+        (role === "from" ? "From" : "To") +
+        " of Standpoint Group #" +
+        (groupIndex + 1)
+    );
+  }
+
+  // =========================================================================
   // Interactive Slippy Tile + HK1980 Survey Vector Map Engine
   // =========================================================================
 
@@ -1849,7 +2030,33 @@
     let exporting = false;
 
     const MIN_ZOOM = 10;
-    const MAX_ZOOM = 20;
+    const MAX_ZOOM = 22;
+    // Basemap tile services stop earlier: LandsD layers at z20, OpenStreetMap at z19.
+    const LANDSD_TILE_MAX_ZOOM = 20;
+    const OSM_TILE_MAX_ZOOM = 19;
+
+    // All-geodetic-control-points layer tuning
+    const MAX_ALL_STATION_MARKERS = 1200;
+    const MAX_ALL_STATION_LABELS = 250;
+    // Station labels appear only at map scale 1:200 or larger (denominator <= 200).
+    const LABEL_SCALE_DENOMINATOR = 200;
+    // 0.0254 m / 96 dpi: converts metres-per-pixel into a map-ratio denominator.
+    const MAP_METRE_PER_SCREEN_METRE = 0.0002645833;
+
+    function getBasemapMaxZoom() {
+      if (basemap === "osm") return OSM_TILE_MAX_ZOOM;
+      if (basemap === "grid") return MAX_ZOOM;
+      return LANDSD_TILE_MAX_ZOOM;
+    }
+
+    function isGridFallback() {
+      return basemap === "grid" || zoom > getBasemapMaxZoom();
+    }
+
+    function getScaleDenominator() {
+      const mPerPx = (156543.03392 * Math.cos((centerLat * Math.PI) / 180)) / Math.pow(2, zoom);
+      return mPerPx / MAP_METRE_PER_SCREEN_METRE;
+    }
 
     function lonToWorldX(lon, z) {
       const scale = 256 * Math.pow(2, z);
@@ -1976,7 +2183,7 @@
       const availW = Math.max(160, vp.w - padX);
       const availH = Math.max(140, vp.h - padY);
 
-      const maxZ = basemap === "osm" ? 19 : MAX_ZOOM;
+      const maxZ = Math.min(MAX_ZOOM, getBasemapMaxZoom());
       let bestZ = MIN_ZOOM;
       for (let z = maxZ; z >= MIN_ZOOM; z--) {
         const dx = Math.abs(lonToWorldX(maxLon, z) - lonToWorldX(minLon, z));
@@ -2015,6 +2222,10 @@
         els.mapAttribution.textContent = "HK1980 Metric Coordinate Grid (Offline Mode)";
         return;
       }
+      if (zoom > getBasemapMaxZoom()) {
+        els.mapAttribution.textContent = "Beyond basemap zoom · Offline HK1980 Grid";
+        return;
+      }
 
       if (basemap === "osm") {
         els.mapAttribution.textContent = "© OpenStreetMap contributors";
@@ -2022,10 +2233,6 @@
         els.mapAttribution.textContent = "Map from Lands Department";
       }
 
-      const zInt = Math.round(zoom);
-      if (basemap === "osm" && zInt > 19) {
-        zoom = 19;
-      }
       const z = Math.round(zoom);
       const maxTile = Math.pow(2, z);
 
@@ -2092,6 +2299,7 @@
     }
 
     function getBasemapCaption() {
+      if (basemap !== "grid" && isGridFallback()) return "HK1980 Grid (Offline Fallback)";
       if (basemap === "hk_topo") return "HK LandsD Topographic Map";
       if (basemap === "hk_imagery") return "HK LandsD Aerial Imagery";
       if (basemap === "osm") return "OpenStreetMap";
@@ -2099,7 +2307,7 @@
     }
 
     function getBasemapAttribution(includeTiles, tilesDrawn) {
-      if (basemap === "grid") return "HK1980 Metric Coordinate Grid (Offline Mode)";
+      if (basemap === "grid" || isGridFallback()) return "HK1980 Metric Coordinate Grid (Offline Mode)";
       if (!includeTiles) return "Basemap omitted (cross-origin restriction)";
       if (!tilesDrawn) return "Basemap tiles unavailable (offline)";
       if (basemap === "osm") return "© OpenStreetMap contributors";
@@ -2302,7 +2510,7 @@
       try {
         const vp = getViewportSize();
         const scaleFactor = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
-        const includeTiles = basemap !== "grid";
+        const includeTiles = !isGridFallback();
 
         if (includeTiles) {
           await waitForTilesReady(1800);
@@ -2341,7 +2549,7 @@
     }
 
     function buildOfflineGridSvg(vp) {
-      if (basemap !== "grid") return "";
+      if (!isGridFallback()) return "";
 
       const tl = screenToLatLon(0, 0);
       const br = screenToLatLon(vp.w, vp.h);
@@ -2418,12 +2626,126 @@
       return out.join("");
     }
 
+    /**
+     * Draws every HK geodetic control station that falls inside the viewport,
+     * using the aqua survey-mark style. Markers are capped for smooth panning;
+     * station-number labels are only drawn when the view is not too dense.
+     */
+    function buildAllStationsLayer(vp) {
+      const off = { svg: "", enabled: false, drawn: 0, visible: 0, total: 0, labels: false };
+      if (!els.chkShowAllStations || !els.chkShowAllStations.checked) return off;
+
+      const stations = getAllStationsWgs();
+      if (!stations.length) return off;
+
+      const tl = screenToLatLon(-40, -40);
+      const br = screenToLatLon(vp.w + 40, vp.h + 40);
+      const minLat = Math.min(tl.lat, br.lat);
+      const maxLat = Math.max(tl.lat, br.lat);
+      const minLon = Math.min(tl.lon, br.lon);
+      const maxLon = Math.max(tl.lon, br.lon);
+
+      const visible = [];
+      for (let i = 0; i < stations.length; i++) {
+        const s = stations[i];
+        if (s.lat >= minLat && s.lat <= maxLat && s.lon >= minLon && s.lon <= maxLon) {
+          visible.push(s);
+        }
+      }
+      if (visible.length === 0) return off;
+
+      let list = visible;
+      if (list.length > MAX_ALL_STATION_MARKERS) {
+        list = visible
+          .slice()
+          .sort(function (a, b) {
+            return a.rank - b.rank;
+          })
+          .slice(0, MAX_ALL_STATION_MARKERS);
+      }
+
+      const scaleDenominator = getScaleDenominator();
+      const showLabels =
+        visible.length <= MAX_ALL_STATION_LABELS && scaleDenominator <= LABEL_SCALE_DENOMINATOR;
+      const parts = ['<g class="all-station-layer">'];
+      let drawn = 0;
+
+      for (let i = 0; i < list.length; i++) {
+        const s = list[i];
+        const p = latLonToScreen(s.lat, s.lon);
+        if (p.x < -20 || p.x > vp.w + 20 || p.y < -20 || p.y > vp.h + 20) continue;
+
+        const isBm = s.type === "BM";
+        const markFill = isBm ? "#e879f9" : "#22d3ee";
+        const markStroke = isBm ? "#4a044e" : "#0f172a";
+        const labelColor = isBm ? "#f0abfc" : "#f8fafc";
+        const tip =
+          s.type + " " + s.id + (s.name ? " · " + s.name : "") + " (N " + s.nStr + ", E " + s.eStr + ")";
+
+        let label = "";
+        if (showLabels) {
+          const labelText = s.type === "BM" ? "BM " + s.id : s.id;
+          const labelW = Math.max(34, labelText.length * 6.4 + 10);
+          label =
+            '<rect x="9.5" y="-8.5" width="' +
+            labelW.toFixed(1) +
+            '" height="17" rx="3" fill="rgba(15, 23, 42, 0.92)"/>' +
+            '<text class="all-station-label" x="14" y="3.8" font-size="10" font-weight="700" fill="' +
+            labelColor +
+            '" font-family="monospace">' +
+            escapeHtml(labelText) +
+            "</text>";
+        }
+
+        parts.push(
+          '<g class="all-station-node" data-stn-no="' +
+            escapeHtml(s.id) +
+            '" data-stn-type="' +
+            escapeHtml(s.type) +
+            '" transform="translate(' +
+            p.x.toFixed(1) +
+            "," +
+            p.y.toFixed(1) +
+            ')">' +
+            "<title>" +
+            escapeHtml(tip) +
+            "</title>" +
+            '<rect class="all-station-mark" x="-5" y="-5" width="10" height="10" rx="1.5" fill="' +
+            markFill +
+            '" stroke="' +
+            markStroke +
+            '" stroke-width="2"/>' +
+            '<rect x="-1.6" y="-1.6" width="3.2" height="3.2" fill="#ffffff" opacity="0.92"/>' +
+            label +
+            "</g>"
+        );
+        drawn += 1;
+      }
+
+      parts.push("</g>");
+
+      return {
+        svg: parts.join(""),
+        enabled: true,
+        drawn: drawn,
+        visible: visible.length,
+        total: stations.length,
+        labels: showLabels,
+        scale: scaleDenominator
+      };
+    }
+
     function renderVectorsAndLegend(vp) {
       const showLineLabels = els.chkMapLineLabels.checked;
       const showCoords = els.chkMapCoords.checked;
 
       const svgParts = [];
       svgParts.push(buildOfflineGridSvg(vp));
+
+      // All HK geodetic control stations (aqua survey marks) — drawn beneath
+      // the plotted join vectors/station labels so computations stay on top.
+      const allStationsLayer = buildAllStationsLayer(vp);
+      svgParts.push(allStationsLayer.svg);
 
       const validPoints = collectValidPoints(currentModel);
       els.mapEmptyNotice.classList.toggle("hidden", validPoints.length > 0);
@@ -2648,6 +2970,7 @@
       });
 
       els.mapVectorSvg.innerHTML = svgParts.join("");
+      els.mapVectorSvg.setAttribute("data-map-scale", "1:" + Math.round(getScaleDenominator()));
 
       els.mapVectorSvg.querySelectorAll("[data-join-idx]").forEach(function (el) {
         el.addEventListener("click", function (ev) {
@@ -2695,6 +3018,28 @@
         });
         els.mapJoinLegend.appendChild(pill);
       });
+
+      if (allStationsLayer.enabled) {
+        const note = document.createElement("span");
+        note.className = "legend-station-note";
+        const bits = [
+          "◧ " +
+            allStationsLayer.drawn.toLocaleString() +
+            " control station" +
+            (allStationsLayer.drawn === 1 ? "" : "s")
+        ];
+
+        if (allStationsLayer.drawn < allStationsLayer.visible) {
+          bits.push(allStationsLayer.visible.toLocaleString() + " in view");
+        }
+        if (!allStationsLayer.labels) {
+          bits.push("labels at 1:" + LABEL_SCALE_DENOMINATOR);
+          bits.push("scale 1:" + Math.round(allStationsLayer.scale).toLocaleString("en-US"));
+        }
+
+        note.textContent = bits.join(" · ");
+        els.mapJoinLegend.appendChild(note);
+      }
     }
 
     function selectJoinFeature(jf) {
@@ -2789,6 +3134,7 @@
     }
 
     function render() {
+      closeStationPicker();
       const vp = getViewportSize();
       renderTiles(vp);
       renderVectorsAndLegend(vp);
@@ -2796,7 +3142,7 @@
     }
 
     function setZoomAtScreenPoint(newZoom, sx, sy) {
-      const maxZ = basemap === "osm" ? 19 : MAX_ZOOM;
+      const maxZ = MAX_ZOOM;
       const clamped = Math.max(MIN_ZOOM, Math.min(maxZ, Math.round(newZoom)));
       if (clamped === zoom) return;
       const anchor = screenToLatLon(sx, sy);
@@ -2813,6 +3159,7 @@
 
     function initInteractions() {
       let isDragging = false;
+      let dragMoved = false;
       let startX = 0;
       let startY = 0;
       let startCx = 0;
@@ -2820,8 +3167,9 @@
 
       els.mapViewport.addEventListener("mousedown", function (ev) {
         if (ev.button !== 0) return;
-        if (ev.target.closest && ev.target.closest(".map-zoom-controls, .map-inspector")) return;
+        if (ev.target.closest && ev.target.closest(".map-zoom-controls, .map-inspector, .map-station-picker")) return;
         isDragging = true;
+        dragMoved = false;
         startX = ev.clientX;
         startY = ev.clientY;
         startCx = lonToWorldX(centerLon, zoom);
@@ -2843,6 +3191,7 @@
         if (!isDragging) return;
         const dx = ev.clientX - startX;
         const dy = ev.clientY - startY;
+        if (Math.abs(dx) > 4 || Math.abs(dy) > 4) dragMoved = true;
         centerLon = worldXToLon(startCx - dx, zoom);
         centerLat = worldYToLat(startCy - dy, zoom);
         render();
@@ -2871,7 +3220,7 @@
       els.mapViewport.addEventListener(
         "touchstart",
         function (ev) {
-          if (ev.target.closest && ev.target.closest(".map-zoom-controls, .map-inspector")) return;
+          if (ev.target.closest && ev.target.closest(".map-zoom-controls, .map-inspector, .map-station-picker")) return;
           if (ev.touches.length === 1) {
             touchState = {
               mode: "pan",
@@ -2899,10 +3248,12 @@
           if (touchState.mode === "pan" && ev.touches.length === 1) {
             const dx = ev.touches[0].clientX - touchState.x;
             const dy = ev.touches[0].clientY - touchState.y;
+            if (Math.abs(dx) > 6 || Math.abs(dy) > 6) dragMoved = true;
             centerLon = worldXToLon(touchState.cx - dx, zoom);
             centerLat = worldYToLat(touchState.cy - dy, zoom);
             render();
           } else if (touchState.mode === "pinch" && ev.touches.length === 2) {
+            dragMoved = true;
             const d = Math.hypot(
               ev.touches[0].clientX - ev.touches[1].clientX,
               ev.touches[0].clientY - ev.touches[1].clientY
@@ -2938,6 +3289,15 @@
         els.btnMapSavePng.addEventListener("click", exportPng);
       }
 
+      // Clicking an all-control-points marker opens the From/To picker
+      els.mapVectorSvg.addEventListener("click", function (ev) {
+        if (dragMoved) return;
+        const node = ev.target && ev.target.closest ? ev.target.closest("[data-stn-no]") : null;
+        if (!node) return;
+        ev.stopPropagation();
+        openStationPicker(node.getAttribute("data-stn-no"), ev.clientX, ev.clientY);
+      });
+
       document.querySelectorAll("[data-basemap]").forEach(function (btn) {
         btn.addEventListener("click", function () {
           basemap = btn.getAttribute("data-basemap");
@@ -2950,6 +3310,9 @@
 
       els.chkMapLineLabels.addEventListener("change", render);
       els.chkMapCoords.addEventListener("change", render);
+      if (els.chkShowAllStations) {
+        els.chkShowAllStations.addEventListener("change", render);
+      }
 
       window.addEventListener("resize", function () {
         render();

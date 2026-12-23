@@ -281,6 +281,10 @@
           </div>
 
           <div class="map-toggles">
+            <label class="toggle-check" title="Plot every HK geodetic control station (aqua survey marks) on the map">
+              <input type="checkbox" id="chkShowAllStations" checked />
+              <span>All Control Points</span>
+            </label>
             <label class="toggle-check">
               <input type="checkbox" id="chkMapLineLabels" checked />
               <span>Bearings &amp; Distances</span>
@@ -309,6 +313,8 @@
         </div>
 
         <div class="map-inspector hidden" id="mapInspector"></div>
+
+        <div class="map-station-picker hidden" id="mapStationPicker" role="menu" aria-label="Assign control station to a standpoint group"></div>
 
         <div class="map-empty-notice hidden" id="mapEmptyNotice">
           <div class="map-empty-box">
